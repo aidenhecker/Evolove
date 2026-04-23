@@ -111,15 +111,33 @@ async def _run(prompt: str, threshold: float) -> None:
         await asyncio.gather(pump(alpha), pump(beta))
         result = gate.evaluate()
 
-        # Emit one score envelope per WHEM bucket so the viz can light the
-        # centromere per-bucket as the gate decides.
+        # Emit one score envelope per WHEM bucket — phase + lexical together.
+        # The viz reads these to colour the per-bucket sectors of the chromosome.
+        from .zeropoint import WHEM_ANGLES
+        import math as _math
         for w, s in result.scores.items():
             await bus.publish({
                 "type": "score",
                 "whem": w.value,
                 "jaccard": s,
                 "pass": s >= threshold,
+                "angle_deg": _math.degrees(WHEM_ANGLES[w]),
             })
+
+        # Emit the phase envelope — the sum-of-angles gate made visible.
+        # α and β are 2D vectors on the WHEM compass; their sum is the
+        # surviving thought's direction; cos(arg α − arg β) is the scalar
+        # the gate answers with.
+        await bus.publish({
+            "type": "phase",
+            "alpha":   {"x": result.alpha_vector[0], "y": result.alpha_vector[1]},
+            "beta":    {"x": result.beta_vector[0],  "y": result.beta_vector[1]},
+            "sum":     {"x": result.sum_vector[0],   "y": result.sum_vector[1]},
+            "cosine": result.phase_cosine,
+            "magnitude": result.phase_magnitude,
+            "sum_angle_deg": result.phase_angle_deg,
+            "agreement": result.agreement,
+        })
 
         # Persist gate state to /result before distill starts so HTTP pollers
         # can see agreement+scores while ZEROPOINT is still streaming.
@@ -130,9 +148,19 @@ async def _run(prompt: str, threshold: float) -> None:
             "scores": {w.value: s for w, s in result.scores.items()},
             "distill": "",
             "thermal_pj": thermal.joules() * 1e12,
-            # legacy keys — viz/editor/voice still read these today
+            # phase — the sum-of-angles signal (new primary metric)
+            "phase": {
+                "alpha":   {"x": result.alpha_vector[0], "y": result.alpha_vector[1]},
+                "beta":    {"x": result.beta_vector[0],  "y": result.beta_vector[1]},
+                "sum":     {"x": result.sum_vector[0],   "y": result.sum_vector[1]},
+                "cosine":    result.phase_cosine,
+                "magnitude": result.phase_magnitude,
+                "sum_angle_deg": result.phase_angle_deg,
+            },
+            # legacy/supporting keys
             "agreement": result.agreement,
-            "kept": {w.value: t for w, t in result.kept.items()},
+            "overall_jaccard": result.overall,
+            "kept":    {w.value: t for w, t in result.kept.items()},
             "dropped": {w.value: t for w, t in result.dropped.items()},
             "observer_count": observer.count,
         }

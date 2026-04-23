@@ -59,6 +59,7 @@ except ImportError:
     AsyncAnthropic = None  # type: ignore
 
 from .prompts import ZEROPOINT_SYSTEM
+from .seeds import DISTILL_MODEL
 from .strands import StrandEvent
 from .whem import WHEM
 
@@ -207,7 +208,7 @@ class GateResult:
 
 
 class Zeropoint:
-    def __init__(self, threshold: float = DEFAULT_THRESHOLD, distill_model: str = "claude-opus-4-7"):
+    def __init__(self, threshold: float = DEFAULT_THRESHOLD, distill_model: str = DISTILL_MODEL):
         self.threshold = threshold
         self.distill_model = distill_model
         self.alpha_by_whem: dict[WHEM, list[str]] = {w: [] for w in WHEM}
@@ -250,12 +251,13 @@ class Zeropoint:
         overall = _jaccard(_words(alpha_buf), _words(beta_buf))
 
         # If overall agreement is strong but bucket-level kept is empty,
-        # the demo would see "no kept buckets" and refuse to distill. Force
-        # the highest-scoring bucket into `kept` as a fallback so distill
-        # has material to work with. Phase-strong runs also rescue at least
-        # one bucket, because "they point the same way" is itself evidence.
-        phase_signal = (cos + 1.0) / 2.0
-        if not kept and (overall >= self.threshold or phase_signal >= self.threshold):
+        # force the highest-scoring bucket into `kept` as a fallback so
+        # distill has material. "Phase-strong" here means positive cosine
+        # (same quadrant emphasis) above threshold — NOT rescaled-to-[0,1]
+        # cosine, which would treat orthogonal (cos=0, completely different
+        # topic mix) as a 0.5 signal and rescue it. Orthogonal is absence
+        # of alignment, not presence.
+        if not kept and (overall >= self.threshold or cos >= self.threshold):
             top_w = max(scores, key=scores.get) if scores else WHEM.W
             kept[top_w] = dropped.pop(
                 top_w,

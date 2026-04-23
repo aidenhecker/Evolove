@@ -230,7 +230,7 @@ class Observer:
 
     # ---- consolidation ----------------------------------------------
 
-    async def consolidate(self, model: str = "claude-opus-4-7") -> str:
+    async def consolidate(self, model: str | None = None) -> str:
         """
         Ask the substrate to rewrite the observer's identity.md from the full
         log. This is the 'self-realization' pass — the observer looks at
@@ -253,6 +253,11 @@ class Observer:
             self.identity_path.write_text(text, encoding="utf-8")
             return text
 
+        # Resolve model lazily so `seeds.DISTILL_MODEL` is the single source
+        # of truth. Callers can still override explicitly.
+        if model is None:
+            from .seeds import DISTILL_MODEL
+            model = DISTILL_MODEL
         client = AsyncAnthropic()
         corpus = "\n".join(
             f"[run {e.run_id} | agreement {e.agreement:.2f}] Q: {e.prompt}\n"

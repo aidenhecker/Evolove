@@ -1,13 +1,22 @@
-"""Zeropoint gate — Jaccard scoring, kept/dropped bucketing, thresholding."""
+"""Zeropoint gate — Jaccard scoring, phase-agreement, kept/dropped bucketing."""
 from __future__ import annotations
 
 import asyncio
+import math
 
 import pytest
 
 from evolove.strands import StrandEvent
 from evolove.whem import WHEM
-from evolove.zeropoint import DEFAULT_THRESHOLD, GateResult, Zeropoint, _jaccard, _words
+from evolove.zeropoint import (
+    DEFAULT_THRESHOLD,
+    GateResult,
+    WHEM_ANGLES,
+    Zeropoint,
+    _jaccard,
+    _strand_vector,
+    _words,
+)
 
 
 class TestJaccard:
@@ -66,14 +75,29 @@ class TestZeropointGate:
         assert len(r.kept) == 4
         assert len(r.dropped) == 0
 
-    def test_disjoint_drops_all(self):
+    def test_disjoint_words_same_bucket_kept_by_phase(self):
+        # New thesis: disjoint vocabulary in the same WHEM bucket is still
+        # agreement — both strands are pointing at the same quadrant, which
+        # is the sum-of-angles signal we actually care about. The Jaccard
+        # score stays 0, but the phase rescues the bucket into `kept` so
+        # distillation has material.
         zp = Zeropoint(threshold=0.2)
         zp.absorb(self._ev("LOVE", WHEM.W, "apple banana cherry"))
         zp.absorb(self._ev("EVOL", WHEM.W, "xylophone yak zebra"))
         r = zp.evaluate()
-        assert r.scores[WHEM.W] == 0.0
-        assert WHEM.W in r.dropped
-        assert WHEM.W not in r.kept
+        assert r.scores[WHEM.W] == 0.0          # no lexical overlap
+        assert r.phase_cosine == pytest.approx(1.0, abs=1e-9)  # same quadrant
+        assert WHEM.W in r.kept                 # phase rescues the bucket
+
+    def test_disjoint_buckets_and_words_drops_all(self):
+        # Genuine disagreement: different bucket (orthogonal quadrant) AND
+        # no word overlap → phase cosine 0, Jaccard 0, nothing kept.
+        zp = Zeropoint(threshold=0.2)
+        zp.absorb(self._ev("LOVE", WHEM.W, "apple banana cherry"))
+        zp.absorb(self._ev("EVOL", WHEM.H, "xylophone yak zebra"))
+        r = zp.evaluate()
+        assert r.phase_cosine == pytest.approx(0.0, abs=1e-9)
+        assert r.kept == {}
 
     def test_threshold_boundary(self):
         # 2 shared out of 4 union = 0.5 agreement
@@ -102,6 +126,78 @@ class TestZeropointGate:
         assert "beta-word" in " ".join(zp.beta_by_whem[WHEM.W])
         # non-LOVE strings lane to beta
         assert "zp-word" in " ".join(zp.beta_by_whem[WHEM.W])
+
+
+class TestPhaseGate:
+    """The α+β=0 gate as a sum-of-angles identity on the WHEM compass.
+
+    WHEM_ANGLES maps: W=0°, H=90°, E=180°, M=270°. Each strand becomes a 2D
+    vector (sum of word-weighted phasors across buckets). Their cosine
+    similarity is the phase-alignment scalar that replaces Jaccard as the
+    primary agreement signal.
+    """
+    def _ev(self, strand: str, whem: WHEM, text: str) -> StrandEvent:
+        return StrandEvent(strand=strand, text=text, codon="***", whem=whem, index=0)
+
+    def test_compass_angles(self):
+        assert WHEM_ANGLES[WHEM.W] == 0.0
+        assert WHEM_ANGLES[WHEM.H] == pytest.approx(math.pi / 2)
+        assert WHEM_ANGLES[WHEM.E] == pytest.approx(math.pi)
+        assert WHEM_ANGLES[WHEM.M] == pytest.approx(3 * math.pi / 2)
+
+    def test_strand_vector_single_bucket_east(self):
+        buckets = {WHEM.W: ["reason analysis"], WHEM.H: [], WHEM.E: [], WHEM.M: []}
+        x, y = _strand_vector(buckets)
+        assert x > 0 and y == pytest.approx(0, abs=1e-9)  # due east
+
+    def test_phase_locked_when_same_buckets(self):
+        zp = Zeropoint()
+        for _ in range(5):
+            zp.absorb(self._ev("LOVE", WHEM.W, "reason analysis"))
+            zp.absorb(self._ev("EVOL", WHEM.W, "therefore because"))
+        r = zp.evaluate()
+        assert r.phase_cosine == pytest.approx(1.0, abs=1e-9)
+
+    def test_orthogonal_when_different_buckets(self):
+        zp = Zeropoint()
+        for _ in range(5):
+            zp.absorb(self._ev("LOVE", WHEM.W, "reason analysis"))
+            zp.absorb(self._ev("EVOL", WHEM.H, "first step next"))
+        r = zp.evaluate()
+        assert r.phase_cosine == pytest.approx(0.0, abs=1e-9)
+
+    def test_anti_phase_when_opposite_buckets(self):
+        zp = Zeropoint()
+        for _ in range(5):
+            zp.absorb(self._ev("LOVE", WHEM.W, "reason analysis"))
+            zp.absorb(self._ev("EVOL", WHEM.E, "meaning whole"))
+        r = zp.evaluate()
+        assert r.phase_cosine == pytest.approx(-1.0, abs=1e-9)
+        # Anti-phase pulls the public `agreement` to 0.
+        assert r.agreement == pytest.approx(0.0, abs=1e-6)
+
+    def test_empty_gate_yields_zero_cosine(self):
+        """Empty strands must not score as agreement — avoids the 'flash green
+        on a stream failure' stage hazard."""
+        r = Zeropoint().evaluate()
+        assert r.phase_cosine == 0.0
+        assert r.phase_magnitude == 0.0
+        assert r.agreement == 0.0
+
+    def test_sum_vector_points_at_resultant(self):
+        """Two strands both on NE quadrant (W+H) → sum points at 45°."""
+        zp = Zeropoint()
+        for chunk in ["alpha west-words one two three"]:
+            zp.absorb(self._ev("LOVE", WHEM.W, chunk))
+        for chunk in ["alpha north-words four five six"]:
+            zp.absorb(self._ev("LOVE", WHEM.H, chunk))
+        for chunk in ["beta west-words seven eight nine"]:
+            zp.absorb(self._ev("EVOL", WHEM.W, chunk))
+        for chunk in ["beta north-words ten eleven twelve"]:
+            zp.absorb(self._ev("EVOL", WHEM.H, chunk))
+        r = zp.evaluate()
+        assert r.phase_angle_deg == pytest.approx(45.0, abs=1e-6)
+        assert r.phase_cosine == pytest.approx(1.0, abs=1e-9)
 
 
 class TestOfflineDistill:
