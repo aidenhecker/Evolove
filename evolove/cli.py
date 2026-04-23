@@ -49,7 +49,14 @@ async def _repl(prompt: str, threshold: float = DEFAULT_THRESHOLD) -> None:
 
     result = gate.evaluate()
     print("\n" + "-" * 72)
-    print(f"\033[1;32m[ZEROPOINT]\033[0m agreement={result.agreement:.2f} threshold={threshold}")
+    print(
+        f"\033[1;32m[ZEROPOINT]\033[0m agreement={result.agreement:.2f} "
+        f"threshold={threshold}  "
+        f"\033[2mphase_cos={result.phase_cosine:+.2f} "
+        f"mag={result.phase_magnitude:.2f} "
+        f"sum_arg={result.phase_angle_deg:+.0f}° "
+        f"overall_jaccard={result.overall:.2f}\033[0m"
+    )
     for w, s in result.scores.items():
         mark = "OK" if s >= threshold else "--"
         print(f"  {mark} {w.value}  jaccard={s:.2f}")
