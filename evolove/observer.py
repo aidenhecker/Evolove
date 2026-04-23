@@ -74,6 +74,11 @@ class Entry:
     kept: dict[str, str]
     distilled: str
     run_id: int = 0
+    # 4-char TACG anatomy signature of this run's centromere. See
+    # evolove/chromosome.py::Centromere.shape — base letter per kept WHEM
+    # bucket in declaration order (W→T, H→A, E→C, M→G), "." for dropped.
+    # Empty string when the entry predates this field (pre-existing logs).
+    shape: str = ""
 
     def to_json(self) -> str:
         return json.dumps({
@@ -84,6 +89,7 @@ class Entry:
             "scores": {k: round(v, 3) for k, v in self.scores.items()},
             "kept": self.kept,
             "distilled": self.distilled,
+            "shape": self.shape,
         }, ensure_ascii=False)
 
     @classmethod
@@ -97,6 +103,7 @@ class Entry:
             scores=d.get("scores", {}),
             kept=d.get("kept", {}),
             distilled=d.get("distilled", ""),
+            shape=d.get("shape", ""),
         )
 
 
@@ -141,6 +148,7 @@ class Observer:
         scores: dict[str, float],
         kept: dict[str, str],
         distilled: str,
+        shape: str = "",
     ) -> Entry:
         e = Entry(
             t=time.time(),
@@ -150,6 +158,7 @@ class Observer:
             kept={k: v[:600] for k, v in kept.items()},
             distilled=distilled.strip()[:1200],
             run_id=self._next_run_id,
+            shape=shape,
         )
         self._next_run_id += 1
         with self.log_path.open("a", encoding="utf-8") as f:
@@ -178,6 +187,20 @@ class Observer:
                     w = w.lower().strip(".,:;!?\"'()[]")
                     if len(w) >= 5:
                         bag[w] += 1
+        return bag.most_common(20)
+
+    def shape_frequency(self) -> list[tuple[str, int]]:
+        """TACG shape signatures most common across all recorded runs.
+
+        A window onto which WHEM-bucket combinations this harness tends
+        to keep. "TACG" at the top = perfect agreement dominates;
+        ".ACG" = analytical always drops; "...." = nothing ever clears.
+        Skips entries with no shape field (legacy logs).
+        """
+        bag: Counter[str] = Counter()
+        for e in self._entries:
+            if e.shape:
+                bag[e.shape] += 1
         return bag.most_common(20)
 
     def identity_context(self) -> str:

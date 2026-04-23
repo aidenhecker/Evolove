@@ -186,23 +186,11 @@ async def _run(prompt: str, threshold: float) -> None:
         # Final thermal reading for this run.
         await emit_thermal()
 
-        # Commit exchange to observer.
+        # Freeze the run as a Chromosome first — it owns the canonical
+        # TACG shape computation (Centromere.shape). Observer then records
+        # using that shape so disk history is anatomy-queryable.
+        import dataclasses as _dc
         distilled_text = "".join(distilled_chunks)
-        entry = observer.record(
-            prompt=prompt,
-            agreement=result.agreement,
-            scores={w.value: s for w, s in result.scores.items()},
-            kept={w.value: t for w, t in result.kept.items()},
-            distilled=distilled_text,
-        )
-        _state["last_result"]["distill"] = distilled_text
-        _state["last_result"]["thermal_pj"] = thermal.joules() * 1e12
-        _state["last_result"]["observer_count"] = observer.count
-        _state["last_result"]["observer_run_id"] = entry.run_id
-
-        # Freeze the run as a Chromosome — narrative-complete shape for the
-        # /chromosome endpoint, the viz TACG signature, and future bench
-        # scoring of shape diversity across runs.
         t_end = time.time()
         chromo = Chromosome.from_run(
             prompt=prompt,
@@ -215,10 +203,24 @@ async def _run(prompt: str, threshold: float) -> None:
             distilled=distilled_text,
             t_start=t_start,
             t_end=t_end,
-            run_id=entry.run_id,
+            run_id=0,  # placeholder — observer assigns the real id below
             thermal_pj=thermal.joules() * 1e12,
         )
+        entry = observer.record(
+            prompt=prompt,
+            agreement=result.agreement,
+            scores={w.value: s for w, s in result.scores.items()},
+            kept={w.value: t for w, t in result.kept.items()},
+            distilled=distilled_text,
+            shape=chromo.shape,
+        )
+        chromo = _dc.replace(chromo, run_id=entry.run_id)
         _state["last_chromosome"] = chromo
+        _state["last_result"]["distill"] = distilled_text
+        _state["last_result"]["thermal_pj"] = thermal.joules() * 1e12
+        _state["last_result"]["observer_count"] = observer.count
+        _state["last_result"]["observer_run_id"] = entry.run_id
+        _state["last_result"]["shape"] = chromo.shape
 
         await bus.publish({
             "type": "observer",
@@ -321,12 +323,14 @@ async def _observer_state() -> dict:
     return {
         "count": obs.count,
         "themes": obs.themes()[:12],
+        "shapes": obs.shape_frequency()[:12],   # TACG anatomy histogram
         "recent": [
             {
                 "run_id": e.run_id,
                 "t": e.t,
                 "prompt": e.prompt,
                 "agreement": e.agreement,
+                "shape": e.shape,
                 "distilled": e.distilled,
             }
             for e in obs.tail(8)

@@ -115,6 +115,41 @@ class TestRetrieval:
         assert themes.get("evolove", 0) >= 2
 
 
+class TestShapeFrequency:
+    def test_empty_log_returns_empty(self, obs: Observer):
+        assert obs.shape_frequency() == []
+
+    def test_counts_shapes(self, obs: Observer):
+        obs.record("q1", 0.5, {}, {}, "d1", shape="T.C.")
+        obs.record("q2", 0.5, {}, {}, "d2", shape="T.C.")
+        obs.record("q3", 0.5, {}, {}, "d3", shape="TACG")
+        freq = dict(obs.shape_frequency())
+        assert freq["T.C."] == 2
+        assert freq["TACG"] == 1
+
+    def test_skips_legacy_entries_without_shape(self, obs: Observer):
+        obs.record("q1", 0.5, {}, {}, "d1")  # no shape — legacy
+        obs.record("q2", 0.5, {}, {}, "d2", shape="T...")
+        freq = dict(obs.shape_frequency())
+        assert freq == {"T...": 1}
+
+    def test_shape_field_persists_round_trip(self, tmp_path: Path):
+        log = tmp_path / "obs.jsonl"
+        ident = tmp_path / "id.md"
+        o1 = Observer(log_path=log, identity_path=ident)
+        o1.record("q", 0.8, {}, {}, "d", shape="T.CG")
+        # Reopen from disk
+        o2 = Observer(log_path=log, identity_path=ident)
+        assert o2._entries[0].shape == "T.CG"
+
+    def test_entry_shape_defaults_to_empty_string(self):
+        # Legacy entries loaded without a shape field must not blow up
+        e = Entry.from_json('{"t": 0, "run_id": 1, "prompt": "p", '
+                            '"agreement": 0.5, "scores": {}, "kept": {}, '
+                            '"distilled": "d"}')
+        assert e.shape == ""
+
+
 class TestIdentityContext:
     def test_empty_returns_empty(self, obs: Observer):
         assert obs.identity_context() == ""

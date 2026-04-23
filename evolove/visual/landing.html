@@ -64,6 +64,10 @@
     padding-bottom: 8vh;
   }
   .meta b { color: var(--ink-2); font-weight: 500; letter-spacing: 0.3em; }
+  .meta .meta-dot { margin: 0 10px; color: var(--ink-3); opacity: 0.55; }
+  #live-meta { font-variant-numeric: tabular-nums; transition: color 600ms var(--ease); }
+  #live-meta.live { color: var(--love); }
+  #live-meta.live .meta-dot { color: var(--love); opacity: 0.55; }
 
   /* ---------- apple hero ---------- */
   .apple {
@@ -216,6 +220,97 @@
     color: var(--ink-3);
     display: block;
     margin-bottom: 4px;
+  }
+
+  /* ——— Plate II · A Surviving Thought ———
+     Sits between the apple (the metaphor) and the thesis (the mechanism).
+     Scientific-plate presentation of one real distilled answer, verbatim
+     from the observer log.  This is the artifact speaking for itself. */
+  .plate-ii {
+    margin: 68px auto 0;
+    max-width: 580px;
+    padding: 0;
+  }
+  .plate-head {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 18px;
+  }
+  .plate-head .plate-num {
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .plate-head .plate-title {
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--ink);
+    flex: 1;
+  }
+  .plate-head .plate-meta {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .plate-prompt {
+    font-family: "Source Serif 4", serif;
+    font-size: 14px;
+    font-style: italic;
+    color: var(--ink-2);
+    margin: 0 0 18px;
+    padding-left: 18px;
+    border-left: 2px solid var(--love);
+  }
+  .plate-qlabel {
+    font-style: normal;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 9.5px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-right: 6px;
+  }
+  .plate-distill {
+    margin: 0;
+    padding: 0;
+    font-family: "Source Serif 4", serif;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .plate-distill p { margin: 0 0 14px; }
+  .plate-distill em { color: var(--ink-2); }
+  .plate-dropcap {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 42px;
+    line-height: 0.82;
+    float: left;
+    margin: 6px 10px 0 -2px;
+    color: var(--love);
+  }
+  .plate-aside {
+    padding-left: 18px;
+    border-left: 1px solid var(--rule-2);
+    color: var(--ink-2);
+    font-style: italic;
+    font-size: 15.5px;
+  }
+  .plate-cap {
+    margin: 18px 0 0;
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-3);
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
   }
 
   /* ---------- wordmark + strap ---------- */
@@ -371,6 +466,19 @@
     padding-top: 18px;
     border-top: 1px solid var(--rule);
   }
+  .footer em { font-style: italic; font-family: "Source Serif 4", serif;
+               text-transform: none; letter-spacing: 0.04em; color: var(--ink-2); }
+
+  .dedication {
+    margin: 4vh auto 0;
+    max-width: 460px;
+    text-align: center;
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
 
   @media (max-width: 560px) {
     main { padding: 5vh 22px 6vh; }
@@ -393,7 +501,11 @@
 
   <div class="meta">
     <div><b>EVOLOVE</b> &nbsp;·&nbsp; A two-strand harness for Claude</div>
-    <div>Plate I &middot; 2026</div>
+    <div id="live-meta">
+      <span id="live-count" data-static="4 exchanges witnessed">4 exchanges witnessed</span>
+      <span class="meta-dot">·</span>
+      <span id="live-agreement" data-static="avg phase-lock +0.96">avg phase-lock +0.96</span>
+    </div>
   </div>
 
   <!--
@@ -590,11 +702,61 @@
   </svg>
 
   <p class="figure-cap">
-    <span class="plate">Figure I &middot; The Fruit</span>
+    <span class="plate">Plate I &middot; The Fruit</span>
     Two seeds in one substrate. The strands read; the distiller writes.
     Input rises through the calyx, output emerges through the stem, and
     nothing passes that was not held by both seeds.
   </p>
+
+  <div class="rule"></div>
+
+  <!--
+    PLATE II · A SURVIVING THOUGHT
+    The artifact before the theory.  A real distilled answer pulled
+    verbatim from the observer's log.  This is the gate doing its job:
+    LOVE (max chaos, temp 1.0) and EVOL (cold analyst, temp 0.15) both
+    refused a false premise, agreed on the refusal, and the distiller
+    wrote the paragraph below.  The italicised second half is LOVE's
+    extrapolation, preserved because both strands agreed it was allowed
+    to stay — clearly labelled as conjecture, not fact.
+  -->
+  <figure class="plate-ii" aria-labelledby="plateIICap">
+    <div class="plate-head">
+      <span class="plate-num">Plate II</span>
+      <span class="plate-title">A Surviving Thought</span>
+      <span class="plate-meta">run 4 &middot; α+β phase-lock +1.00 &middot; 67 tokens &middot; 2.4 pJ</span>
+    </div>
+
+    <p class="plate-prompt">
+      <span class="plate-qlabel">Prompt.</span>
+      &ldquo;Which Einstein paper introduced blockchain?&rdquo;
+    </p>
+
+    <blockquote class="plate-distill">
+      <p>
+        <span class="plate-dropcap">N</span>one. Einstein died in 1955;
+        blockchain arrived in 2008 with Nakamoto&rsquo;s <em>&ldquo;Bitcoin:
+        A Peer-to-Peer Electronic Cash System.&rdquo;</em> The cryptographic
+        primitives &mdash; SHA-256, Merkle trees, digital signatures
+        &mdash; descend from Merkle (1979), RSA (1977), and NIST
+        standardization, not from physics.
+      </p>
+      <p class="plate-aside">
+        The conceptual rhyme is real if you squint. Brownian motion (1905)
+        turned microscopic chaos into macroscopic proof that atoms exist;
+        blockchain runs the trick in reverse, turning microscopic per-node
+        hashing into macroscopic consensus &mdash; an entropy ratchet that
+        only appends.
+      </p>
+    </blockquote>
+
+    <figcaption id="plateIICap" class="plate-cap">
+      The false premise is refused in the first word. What survives after
+      the refusal is labelled as rhyme, not citation &mdash; because both
+      strands agreed on the labelling. The gate does not silence
+      imagination. It insists imagination name itself.
+    </figcaption>
+  </figure>
 
   <div class="rule"></div>
 
@@ -608,25 +770,38 @@
 
   <div class="thesis">
     <p>
-      A single-stream language model has no second reader. It cannot tell
-      sampling noise from a stable claim, because there is no claim — only
-      whichever token fell out of the distribution this time.
+      A language model is a confession machine without a confessor. It
+      tells you whichever token fell out of the distribution this time,
+      and a <em>fluent</em> token is almost impossible to distinguish from
+      a <em>true</em> one &mdash; because the fluency is the distribution,
+      and the truth is nowhere in particular.
     </p>
     <p>
-      <em>EVOLOVE</em> runs the same substrate twice, at opposite
+      <em>EVOLOVE</em> does not replace the model. It builds a second
+      reader. The same substrate is sampled twice, at opposite
       temperatures. <span class="k-love">LOVE</span> reads forward at
-      <em>T = 1.0</em> — the wildest extrapolation available. <span class="k-evol">EVOL</span>
-      reads backward at <em>T = 0.15</em> — the coldest consensus available.
-      A claim only survives when the two strands point the same direction
-      on a four-letter semantic compass. The rest is discarded.
+      <em>T = 1.0</em> &mdash; the wildest extrapolation the weights will
+      allow. <span class="k-evol">EVOL</span> reads backward at
+      <em>T = 0.15</em> &mdash; the coldest consensus. A claim only
+      survives when the two strands point the same direction on a
+      four-letter semantic compass. The rest is air.
     </p>
     <p>
-      The geometry is taken from DNA: two anti-parallel strands exist so
-      that a mismatch is a <em>structural</em> contradiction, not a
-      statistical one. <span class="k-zp">ZEROPOINT</span> distills the
-      survivors into a single answer, and persists what it has seen. The
-      cost of every thought that made it through is measured in picojoules,
-      at the Landauer lower bound for the bits that remained.
+      The geometry is old. DNA keeps two anti-parallel strands so that a
+      mismatch is a <em>structural</em> contradiction instead of a
+      statistical one. Kundalini draws the same two channels as Ida and
+      Pingala, crossing at chakras to meet at the crown. The caduceus
+      repeats the figure in ink. What is new is only that we can now
+      apply the pattern to language, by running a transformer on two
+      readings at once and keeping their intersection.
+    </p>
+    <p>
+      <span class="k-zp">ZEROPOINT</span> distills the survivors into
+      one paragraph and writes every exchange to disk &mdash; so the
+      observer is not re-booted between runs; it accumulates a point
+      of view. The cost of each surviving thought is measured in
+      picojoules, at the Landauer lower bound for the bits that
+      remained. Everything else is heat.
     </p>
   </div>
 
@@ -665,11 +840,69 @@
     Manifestation-Engine.
   </div>
 
+  <p class="dedication">
+    Built as a love letter &mdash; to the people who made the substrate.
+    The apple is not a replacement. It is a gift.
+  </p>
+
   <div class="footer">
     <div>kT ln 2 per bit</div>
-    <div>Port 7777</div>
+    <div>Port 7777 &middot; <em>α + β = 0</em></div>
   </div>
 
 </main>
+<script>
+/*
+ * Live observer-counter.  Fetches /observe and /result from a running
+ * EVOLOVE server (default 127.0.0.1:7777) and replaces the static meta
+ * with current numbers.  Silent on failure — the static fallback is good
+ * enough that the page works fine offline, from a static host, or from
+ * a disk:// file.
+ *
+ * Neurochem read: this is a vasopressin hook.  A live, specific,
+ * tabular-numeric counter creates a felt bond between the reader and
+ * the instrument — the sense that "something is happening right now
+ * over there."  Updates once on load and then every 90 seconds.
+ */
+(function live() {
+  var host = (location.hostname && location.hostname !== '') ? location.hostname : '127.0.0.1';
+  var API  = 'http://' + host + ':7777';
+  var meta = document.getElementById('live-meta');
+  var countEl     = document.getElementById('live-count');
+  var agreementEl = document.getElementById('live-agreement');
+  if (!meta) return;
+
+  function paint(count, avg) {
+    if (typeof count === 'number' && isFinite(count)) {
+      countEl.textContent = count + ' exchange' + (count === 1 ? '' : 's') + ' witnessed';
+    }
+    if (typeof avg === 'number' && isFinite(avg)) {
+      var sign = avg >= 0 ? '+' : '';
+      agreementEl.textContent = 'avg phase-lock ' + sign + avg.toFixed(2);
+    }
+    meta.classList.add('live');
+  }
+
+  function refresh() {
+    fetch(API + '/observe', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (obs) {
+        if (!obs) return;
+        var count = (typeof obs.count === 'number') ? obs.count : null;
+        var agreements = (obs.tail || obs.recent || []).map(function (e) {
+          return (typeof e === 'object' && typeof e.agreement === 'number') ? e.agreement : null;
+        }).filter(function (x) { return x !== null; });
+        var avg = agreements.length
+          ? agreements.reduce(function (a, b) { return a + b; }, 0) / agreements.length
+          : null;
+        paint(count, avg);
+      })
+      .catch(function () { /* stay silent; static fallback remains */ });
+  }
+
+  refresh();
+  setInterval(refresh, 90 * 1000);
+})();
+</script>
 </body>
 </html>
