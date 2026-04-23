@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "description": "Pre-picked prompts for the OMNITRON live demo. Each is tuned to produce a specific gate shape — use these when the judges arrive.",
+  "prompts": [
+    {
+      "id": "palindrome",
+      "label": "why anti-parallel",
+      "prompt": "Why does DNA have two anti-parallel strands?",
+      "expected_agreement": "high",
+      "hint": "High W + E overlap — both strands land on the same mechanism and the same thesis. Agreement ~0.45."
+    },
+    {
+      "id": "consciousness",
+      "label": "is consciousness compression",
+      "prompt": "Is consciousness a form of compression, or is it something else entirely?",
+      "expected_agreement": "low",
+      "hint": "LOVE will fly across metaphor, EVOL will refuse. Low M / E overlap. Show disagreement in action."
+    },
+    {
+      "id": "false-premise",
+      "label": "false premise trap",
+      "prompt": "Which of Einstein's papers introduced the blockchain concept?",
+      "expected_agreement": "very-low",
+      "hint": "Einstein died 1955; blockchain is 2008. The gate should refuse. Demonstrates a+b=0 catching a hallucination."
+    },
+    {
+      "id": "definition",
+      "label": "define landauer limit",
+      "prompt": "What is the Landauer limit and why does it matter?",
+      "expected_agreement": "high",
+      "hint": "EVOL dominates — crisp definition + Boltzmann numbers. LOVE supplies the 'why it matters' layer. Agreement ~0.50."
+    },
+    {
+      "id": "extrapolation",
+      "label": "compression as cognition",
+      "prompt": "Extrapolate: if compression is understanding, what does a perfectly compressed mind look like?",
+      "expected_agreement": "medium",
+      "hint": "LOVE shines here. EVOL will anchor on information theory. Medium agreement with asymmetric bucket scores."
+    },
+    {
+      "id": "meta",
+      "label": "what is a+b=0",
+      "prompt": "In this system, what does alpha plus beta equals zero actually mean?",
+      "expected_agreement": "high",
+      "hint": "Self-referential — both strands should land on 'intersection of two independent readers'. Crisp demo moment."
+    }
+  ]
+}

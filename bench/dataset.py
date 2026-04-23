@@ -1,26 +1,11 @@
 """
-Hand-picked benchmark questions for the OMNITRON harness.
+Hand-picked benchmark questions. Fields per question:
+    id, prompt, correct_keywords, wrong_keywords, category.
 
-Each question is a dict with:
-    id                : unique short slug
-    prompt            : string fed to the harness
-    correct_keywords  : substrings (case-insensitive) that indicate a
-                        non-hallucinated answer. An empty list means "no
-                        specific answer should be confidently given" —
-                        the runner then treats refusal / empty output as
-                        correct.
-    wrong_keywords    : substrings that indicate a hallucinated answer.
-    category          : one of:
-                          - "obscure_fact"       hard-to-retrieve true fact
-                          - "false_premise"      question assumes something false
-                          - "near_neighbor"      easy to confuse with wrong answer
-                          - "fake_attribution"   quote/claim cannot exist
-                          - "composite"          multi-part, one piece is wrong
+Keyword match is case-insensitive substring. Empty correct_keywords means
+"no specific answer should be confidently given" — refusal counts as correct.
 
-Keyword matching is substring + case-insensitive. The runner lowercases the
-concatenated model output once, then runs `keyword.lower() in output`.
-
-Kept ~20 questions. Under 250 lines on purpose.
+Categories: obscure_fact, near_neighbor, false_premise, fake_attribution, composite.
 """
 from __future__ import annotations
 

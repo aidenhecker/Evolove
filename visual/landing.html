@@ -134,6 +134,50 @@
   }
   .secondary:hover { color: var(--fg); border-bottom-color: rgba(230,233,242,0.35); }
 
+  .bases {
+    margin: 48px auto 0;
+    max-width: 520px;
+  }
+  .bases-head {
+    font-size: 10px; letter-spacing: 0.36em; text-transform: uppercase;
+    color: var(--mute);
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 10px;
+  }
+  .bases table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bases td {
+    padding: 6px 0;
+    color: #9ea3b3;
+    vertical-align: middle;
+  }
+  .bases td:first-child {
+    width: 28px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--fg);
+  }
+  .bases td:nth-child(2) {
+    width: 28px; color: var(--mute);
+  }
+  .bases td:nth-child(3) {
+    color: var(--fg);
+    letter-spacing: 0.06em;
+  }
+  .bases td:last-child {
+    text-align: right;
+    color: var(--mute);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+
   .credits {
     margin: 12vh auto 0;
     max-width: 640px;
@@ -203,6 +247,16 @@
       cost of every surviving thought is measured in picojoules — the
       Landauer lower bound for the bits that remained.
     </p>
+  </div>
+
+  <div class="bases" aria-label="WHEM to DNA base mapping">
+    <div class="bases-head">Alphabet</div>
+    <table>
+      <tr><td class="w">W</td><td>T</td><td>analytical</td><td>LOVE &middot; 5&prime; &rarr; 3&prime;</td></tr>
+      <tr><td class="h">H</td><td>A</td><td>sequential</td><td>EVOL &middot; 3&prime; &rarr; 5&prime;</td></tr>
+      <tr><td class="e">E</td><td>C</td><td>holistic</td><td>survives on overlap</td></tr>
+      <tr><td class="m">M</td><td>G</td><td>pattern</td><td>jaccard &ge; 0.18</td></tr>
+    </table>
   </div>
 
   <div class="actions">

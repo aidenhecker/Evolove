@@ -1,7 +1,7 @@
 [project]
-name = "omnitron"
+name = "evolove"
 version = "0.1.0"
-description = "Two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, a + b = 0."
+description = "EVOLOVE — two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, a + b = 0."
 requires-python = ">=3.10"
 dependencies = [
   "anthropic>=0.40",

@@ -34,6 +34,10 @@ MAX_PROMPT_CHARS = 8192
 bus = Callosum()
 thermal = ThermalMeter()
 _state: dict = {"running": False, "last_prompt": "", "last_result": None}
+# Guards the check-then-set in POST /prompt so two concurrent requests can't
+# both sneak past `running` being False. The lock is not awaited inside _run —
+# it's only held across the transition, so long runs don't block HTTP workers.
+_state_lock = asyncio.Lock()
 
 
 class PromptIn(BaseModel):
@@ -54,7 +58,7 @@ async def _run(prompt: str, threshold: float) -> None:
             thermal.tick()
             await bus.publish(ev)
 
-    _state["running"] = True
+    # POST /prompt already flipped running=True under the lock.
     _state["last_result"] = None
     try:
         await asyncio.gather(pump(alpha), pump(beta))
@@ -123,9 +127,11 @@ async def root():
 
 @app.post("/prompt")
 async def prompt(body: PromptIn):
-    if _state["running"]:
-        raise HTTPException(status_code=409, detail="busy")
-    _state["last_prompt"] = body.prompt
+    async with _state_lock:
+        if _state["running"]:
+            raise HTTPException(status_code=409, detail="busy")
+        _state["running"] = True
+        _state["last_prompt"] = body.prompt
     asyncio.create_task(_run(body.prompt, body.threshold))
     return {"ok": True}
 
