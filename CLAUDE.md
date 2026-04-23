@@ -4,24 +4,41 @@
 
 EVOLOVE is a **harness** around an existing LLM substrate (Claude, by
 default). It is not a new model, a fine-tune, or a scaffold library. It
-runs the substrate as **two anti-parallel strands** of the same weights —
-LOVE at temperature 1.0, top-p 1.0 (max chaos) and EVOL at temperature
-0.15, top-p 0.7 (cold analyst) — then keeps only the claims where the
-two readers agree. "Agreement" is Jaccard overlap of token sets inside
-each WHEM semantic bucket, gated at threshold 0.18. Surviving buckets
-are re-synthesised by a third layer, **ZEROPOINT** (Opus), into a
-single crisp answer. The four-letter semantic alphabet WHEM
-(W/H/E/M → analytical / sequential / holistic / pattern) is mapped onto
-DNA bases T/A/C/G, so a conversation can be written as codons and an
-α+β=0 exchange has the same structural shape as a base-pair.
+runs the substrate as **two anti-parallel strands** — LOVE at temperature
+1.0, top-p 1.0 (max chaos) and EVOL at temperature 0.15, top-p 0.7 (cold
+analyst) — then keeps only the claims where the two readers agree.
 
-The point is redundancy. A single-stream LLM has no second reader, no
-way to tell a fluent confabulation from a fluent fact. Two anti-parallel
-strands mean a mismatch is a **structural** contradiction, not a
-statistical deviation. ZEROPOINT persists every surviving exchange to
-`logs/observer.jsonl` and grows a point of view over time — the observer
-is not re-booted per run, it accumulates. `evolove consolidate` asks
-the substrate to rewrite `logs/observer-identity.md` in first person.
+"Agreement" is the **sum-of-angles identity** on a WHEM compass
+(W=0°, H=90°, E=180°, M=270°). Each strand becomes a 2D vector summing
+word-weighted WHEM phasors across its buckets; the gate is
+`cos(arg(α) − arg(β))` in `[-1, 1]`. Lexical Jaccard per bucket remains
+as a supporting "same-words" signal, but phase is primary. Threshold
+`0.15` is applied to the public `agreement` value in `[0, 1]` (phase
+mapped via `(cos+1)/2` and blended with Jaccard by evidence weight).
+
+Surviving buckets are re-synthesised by a third layer, **ZEROPOINT**
+(Opus), into a single crisp answer. The four-letter semantic alphabet
+WHEM is mapped onto DNA bases T/A/C/G, so a conversation can be written
+as codons and an α+β=0 exchange has the same structural shape as a
+base-pair.
+
+The point is **phase-locked redundancy**. A single-stream LLM has no
+second reader, no way to tell a fluent confabulation from a fluent fact.
+Two anti-parallel strands mean a mismatch is a structural contradiction,
+not a statistical deviation — and when they phase-lock, `α + β` collapses
+toward the origin (constructive cancellation of sampling noise) while
+the sum vector points at the substrate's actual claim.
+
+ZEROPOINT persists every surviving exchange to the XDG state dir
+(default `~/.local/state/evolove/observer.jsonl`) and grows a point of
+view over time — the observer is not re-booted per run, it accumulates.
+`evolove consolidate` asks the substrate to rewrite
+`observer-identity.md` in first person.
+
+**The two seeds are swappable.** `evolove/seeds.py` holds the model IDs
+as configuration: α-strand, β-strand, and distill can each be Sonnet,
+Opus, or any other model. The harness is the invariant; the seeds are
+the configuration. α+β=0 math doesn't care what's behind either seed.
 
 ## File map
 

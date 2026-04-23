@@ -57,23 +57,40 @@ one endpoint.
 
 ---
 
-## Quickstart (laptop-only, no weights download)
+## Install in one line
 
 ```bash
-cd /Users/amh/ONW/OMNITRON
-python3 -m pip install --break-system-packages anthropic fastapi uvicorn websockets pydantic psutil rich
+curl -fsSL https://raw.githubusercontent.com/<org>/OMNITRON/main/bin/install.sh | sh
+evolove serve
+```
 
-# (optional) real substrate — without this, a deterministic offline stream runs.
+The `serve` verb opens `http://127.0.0.1:7777` in your default browser and
+drops you straight on the helix with the phase compass live. No repo
+clone, no weights download, no Python path gymnastics. The installer
+bootstraps `pipx` if you don't have it and is safe to re-run to upgrade.
+
+**Runs offline by default** — without `ANTHROPIC_API_KEY`, α and β stream
+from a deterministic stub so the gate, the viz, the observer log, and
+the thermal HUD all exercise without burning a dime. For the real
+substrate:
+
+```bash
 export ANTHROPIC_API_KEY=sk-ant-...
+evolove serve
+```
 
-# Terminal 1 — start the harness server.
+Per-user state (observer log, identity.md) lives at
+`${XDG_STATE_HOME:-~/.local/state}/evolove/`. Override with
+`EVOLOVE_LOG_DIR=...` if you want it elsewhere.
+
+### From source
+
+```bash
+git clone https://github.com/<org>/OMNITRON.git && cd OMNITRON
+pipx install .        # same CLI: `evolove serve`, `evolove repl "..."`
+
+# or dev-mode without installing:
 PYTHONPATH=. python3 -m evolove.cli serve
-
-# Terminal 2 — open the visualizer (single-file, no build).
-open visual/index.html
-
-# Terminal 3 — try the REPL (prints α / β / ZEROPOINT streams to stdout).
-PYTHONPATH=. python3 -m evolove.cli repl "Why does DNA have two anti-parallel strands?"
 ```
 
 The visualizer autoconnects to `ws://127.0.0.1:7777/stream`. Type a prompt,
@@ -83,23 +100,50 @@ rungs turn green on agreement and red on disagreement, and watch the
 
 ---
 
-## What the a + b = 0 gate actually does (be honest)
+## What the α + β = 0 gate actually does
 
-A frontier LLM sampled at temp 1.0 will happily emit fluent confabulation.
-A frontier LLM sampled at temp 0.15 will happily emit a fluent consensus
-that may or may not overlap with the temp-1.0 sample.
+WHEM is a **unit-circle alphabet**, not a keyword bag. Each semantic tag
+is an angle on a compass:
 
-ZEROPOINT's gate is a **word-set Jaccard per WHEM bucket at threshold 0.18**.
-This is a sampling-noise / topic-drift filter, not a hallucination detector:
-it flags bucket-level disagreement between two samples of the same prompt.
-WHEM tags come from a small keyword heuristic (`evolove/whem.py::classify`),
-not a semantic classifier. The kept buckets are then re-synthesised by an
-Opus distill call as the canonical answer.
+```
+                   H (π/2)
+                      ↑
+                      |
+      E (π) ← — — — origin — — — → W (0)
+                      |
+                      ↓
+                   M (3π/2)
+```
 
-Overlap between a max-chaos run and a cold-analyst run is, in practice,
-structurally different from a single-temp sample — whether that is a
-meaningful "truth invariant" is exactly the research question this repo
-pokes at, not a settled result. Soften your expectations accordingly.
+Inside each WHEM bucket, every chunk of a strand's output contributes a
+vector of magnitude `|content_words|` pointing at that bucket's angle.
+Summed across all four buckets, each strand becomes a single 2D vector
+— its **direction of thought** in semantic space.
+
+The gate is the sum-of-angles identity:
+
+```
+    agreement = cos(arg(α_vec) − arg(β_vec))
+```
+
+- Two strands emphasising the **same** quadrants → phase **+1** (aligned)
+- Two strands emphasising **orthogonal** quadrants → phase **0**  (no evidence)
+- Two strands emphasising **opposite** quadrants → phase **−1** (anti-phase)
+
+When the two strands phase-lock, `α + β` collapses toward the origin
+(constructive cancellation of sampling noise) and the resultant vector
+`α + β` points at the substrate's actual claim — the surviving thought
+that distillation then renders in words.
+
+Lexical Jaccard per bucket stays alive as a **supporting** signal: phase
+tells us "same direction", Jaccard tells us "same words." A bucket is
+kept when either clears threshold. Both signals are honest about empty
+input — a transient stream failure yields phase 0 + Jaccard 0, not a
+false "agreement 1.0" flash on stage.
+
+The two **seeds** (`evolove/seeds.py`) can be any models: two Sonnets,
+two Opuses, or one of each. The harness is the invariant; the seeds are
+swappable. α+β=0 doesn't care what's behind either one.
 
 ---
 

@@ -5,33 +5,33 @@
 <title>EVOLOVE — LOVE / EVOL</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #05060a;
-    --love: #ff3aa4;
-    --evol: #3af0ff;
-    --zp:   #7cff7c;
+    --bg: #0E0A06;
+    --love: #E26D4E;
+    --evol: #62C0B5;
+    --zp:   #E8B558;
     --mute: #5a6078;
     --fg:   #e6e9f2;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--fg);
                font: 13px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; overflow: hidden; }
-  .heading { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+  .heading { font-family: "Source Serif 4", "Tiempos Text", Georgia, serif; }
   #stage { position: fixed; inset: 0; display: block; }
 
   /* Top agreement meter — thin line at very top edge. */
   #agreement-bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 20;
                    background: rgba(255,255,255,0.04); pointer-events: none; }
   #agreement-fill { height: 100%; width: 0%; background: var(--zp);
-                    box-shadow: 0 0 10px rgba(124,255,124,0.6);
+                    box-shadow: 0 0 10px rgba(232,181,88,0.6);
                     transition: width 400ms cubic-bezier(.2,.7,.2,1); }
 
   /* Centerpiece badge */
   #centerpiece { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9;
                  pointer-events: none; text-align: center; }
-  #centerpiece .eq { font-family: "Space Grotesk", sans-serif; font-weight: 500; font-size: 13px;
+  #centerpiece .eq { font-family: "Inter", system-ui, sans-serif; font-weight: 500; font-size: 13px;
                      letter-spacing: 0.42em; text-transform: uppercase; }
   #centerpiece .eq .a { color: var(--love); }
   #centerpiece .eq .b { color: var(--evol); }
@@ -47,7 +47,7 @@
 
   #hud { position: fixed; top: 54px; left: 18px; z-index: 10; padding: 14px 16px 12px;
          width: 340px; }
-  #hud .label { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+  #hud .label { font-family: "Inter", system-ui, sans-serif; font-weight: 600;
                 font-size: 9px; letter-spacing: 0.36em; color: var(--mute);
                 text-transform: uppercase; margin-bottom: 8px; }
   #hud .meta { font-size: 10px; color: var(--mute); line-height: 1.6; margin-top: 10px; }
@@ -60,7 +60,7 @@
   .chip { position: relative; padding: 8px 6px 14px; border: 1px solid rgba(255,255,255,0.06);
           border-radius: 3px; background: rgba(255,255,255,0.015); overflow: hidden;
           transition: border-color 400ms ease, background 400ms ease; }
-  .chip .k { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 11px;
+  .chip .k { font-family: "Inter", system-ui, sans-serif; font-weight: 700; font-size: 11px;
              letter-spacing: 0.18em; color: var(--mute); transition: color 400ms ease; }
   .chip .v { font-size: 10px; color: var(--mute); margin-top: 2px;
              font-variant-numeric: tabular-nums; transition: color 400ms ease; }
@@ -69,19 +69,48 @@
                                                    background 400ms ease; }
   .chip.pass .k { color: var(--zp); }
   .chip.pass .v { color: var(--fg); }
-  .chip.pass { border-color: rgba(124,255,124,0.35); }
+  .chip.pass { border-color: rgba(232,181,88,0.35); }
   .chip.pass .bar { background: var(--zp); }
-  .chip.fail .k { color: #ff6a8a; }
-  .chip.fail .v { color: #ff6a8a; }
-  .chip.fail { border-color: rgba(255,58,85,0.28); }
-  .chip.fail .bar { background: #ff3355; }
+  .chip.fail .k { color: #C06B4E; }
+  .chip.fail .v { color: #C06B4E; }
+  .chip.fail { border-color: rgba(143,58,40,0.32); }
+  .chip.fail .bar { background: #8F3A28; }
 
   #agreement-readout { margin-top: 10px; display: flex; justify-content: space-between;
                        align-items: baseline; font-size: 10px; color: var(--mute);
                        letter-spacing: 0.22em; text-transform: uppercase;
-                       font-family: "Space Grotesk", sans-serif; font-weight: 500; }
+                       font-family: "Inter", system-ui, sans-serif; font-weight: 500; }
   #agreement-readout b { font-family: ui-monospace, monospace; font-weight: 500;
                          color: var(--fg); font-size: 12px; letter-spacing: 0; }
+
+  /* Phase compass — α / β / sum vectors on the WHEM unit circle.
+     Small SVG beneath the agreement readout; the center glows with the
+     cosine value (α+β=0 literally collapses toward the origin). */
+  #phase-panel { margin-top: 12px; padding-top: 10px;
+                 border-top: 1px solid rgba(255,255,255,0.05); }
+  #phase-panel .label { font-family: "Inter", system-ui, sans-serif; font-weight: 600;
+                        font-size: 9px; letter-spacing: 0.36em; color: var(--mute);
+                        text-transform: uppercase; margin-bottom: 6px; }
+  #phase-panel .row { display: flex; align-items: center; gap: 12px; }
+  #phase-svg { width: 124px; height: 124px; flex: 0 0 124px; }
+  #phase-readout { flex: 1; font-size: 10px; color: var(--mute); line-height: 1.55;
+                   font-variant-numeric: tabular-nums; }
+  #phase-readout b { font-family: ui-monospace, monospace; color: var(--fg);
+                     font-weight: 500; font-size: 11px; }
+  #phase-readout .arrow-a { color: var(--love); }
+  #phase-readout .arrow-b { color: var(--evol); }
+  #phase-readout .arrow-s { color: var(--zp); }
+  .axis-line  { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
+  .axis-tick  { fill: var(--mute); font: 600 8px "Inter", system-ui, sans-serif;
+                letter-spacing: 0.14em; }
+  .arrow-a    { stroke: var(--love); stroke-width: 1.6; fill: none;
+                filter: drop-shadow(0 0 4px rgba(226,109,78,0.45)); }
+  .arrow-b    { stroke: var(--evol); stroke-width: 1.6; fill: none;
+                filter: drop-shadow(0 0 4px rgba(98,192,181,0.45)); }
+  .arrow-s    { stroke: var(--zp);   stroke-width: 2;   fill: none;
+                filter: drop-shadow(0 0 6px rgba(232,181,88,0.55)); }
+  .centromere { fill: var(--zp); transition: r 300ms ease, opacity 300ms ease;
+                filter: drop-shadow(0 0 8px rgba(232,181,88,0.6)); }
 
   /* Thermal HUD */
   #thermal { position: fixed; top: 54px; right: 18px; z-index: 10; padding: 14px 16px 12px;
@@ -94,14 +123,14 @@
   #thermal .ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%;
                           background: rgba(8,10,16,0.95); }
   #thermal .ring .pct { position: absolute; inset: 0; display: flex; align-items: center;
-                        justify-content: center; font-family: "Space Grotesk", sans-serif;
+                        justify-content: center; font-family: "Inter", system-ui, sans-serif;
                         font-size: 11px; font-weight: 600; color: var(--zp); z-index: 2;
                         font-variant-numeric: tabular-nums; }
   #thermal .stack { flex: 1; min-width: 0; }
-  #thermal .label { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+  #thermal .label { font-family: "Inter", system-ui, sans-serif; font-weight: 600;
                     font-size: 9px; letter-spacing: 0.36em; color: var(--mute);
                     text-transform: uppercase; margin-bottom: 3px; }
-  #thermal .big { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+  #thermal .big { font-family: "Inter", system-ui, sans-serif; font-weight: 600;
                   font-size: 20px; color: var(--zp); letter-spacing: -0.01em;
                   font-variant-numeric: tabular-nums; }
   #thermal .sub { color: var(--mute); font-size: 10px; margin-top: 2px;
@@ -112,7 +141,7 @@
                         font-variant-numeric: tabular-nums; }
   #thermal .observer { margin-top: 8px; font-size: 9px; letter-spacing: 0.3em;
                        text-transform: uppercase; color: var(--zp);
-                       font-family: "Space Grotesk", sans-serif; font-weight: 500;
+                       font-family: "Inter", system-ui, sans-serif; font-weight: 500;
                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Streams */
@@ -129,7 +158,7 @@
   .col.love::before { background: var(--love); }
   .col.evol::before { background: var(--evol); }
   .col.zp::before   { background: var(--zp); }
-  .col h2 { margin: 0 0 8px; font-family: "Space Grotesk", sans-serif; font-weight: 600;
+  .col h2 { margin: 0 0 8px; font-family: "Inter", system-ui, sans-serif; font-weight: 600;
             font-size: 10px; letter-spacing: 0.32em; text-transform: uppercase;
             display: flex; justify-content: space-between; align-items: baseline; }
   .col h2 em { font-style: normal; font-weight: 400; color: var(--mute); font-size: 9px;
@@ -150,11 +179,11 @@
                       color: var(--fg); padding: 11px 14px; border-radius: 3px;
                       font: 13px/1.4 ui-monospace, monospace; outline: none;
                       transition: border-color 200ms ease; }
-  form#prompt input:focus { border-color: rgba(124,255,124,0.4); }
+  form#prompt input:focus { border-color: rgba(232,181,88,0.4); }
   form#prompt input::placeholder { color: var(--mute); }
   form#prompt button { background: transparent; color: var(--zp);
                        border: 1px solid var(--zp); padding: 11px 20px;
-                       border-radius: 3px; font-family: "Space Grotesk", sans-serif;
+                       border-radius: 3px; font-family: "Inter", system-ui, sans-serif;
                        font-weight: 600; font-size: 11px; letter-spacing: 0.28em;
                        cursor: pointer; text-transform: uppercase;
                        transition: background 180ms ease, color 180ms ease; }
@@ -162,7 +191,7 @@
 
   /* Intro overlay */
   #intro-hint { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
-                z-index: 40; font-family: "Space Grotesk", sans-serif; font-size: 10px;
+                z-index: 40; font-family: "Inter", system-ui, sans-serif; font-size: 10px;
                 letter-spacing: 0.4em; text-transform: uppercase; color: var(--mute);
                 pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
   #intro-hint.on { opacity: 1; }
@@ -176,7 +205,7 @@
   .statusdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
                background: var(--mute); margin-right: 6px; vertical-align: middle;
                transition: background 300ms ease; }
-  .statusdot.live { background: var(--zp); box-shadow: 0 0 8px rgba(124,255,124,0.7); }
+  .statusdot.live { background: var(--zp); box-shadow: 0 0 8px rgba(232,181,88,0.7); }
 
   @media (max-width: 1500px) {
     #hud { width: 320px; }
@@ -207,6 +236,43 @@
     <span>agreement</span>
     <b id="agreement-num">0.00</b>
   </div>
+
+  <div id="phase-panel">
+    <div class="label heading">Phase compass · cos(arg α − arg β)</div>
+    <div class="row">
+      <svg id="phase-svg" viewBox="-62 -62 124 124" xmlns="http://www.w3.org/2000/svg">
+        <!-- axes -->
+        <line class="axis-line" x1="-58" y1="0" x2="58" y2="0"/>
+        <line class="axis-line" x1="0" y1="-58" x2="0" y2="58"/>
+        <circle cx="0" cy="0" r="48" fill="none" class="axis-line"/>
+        <!-- compass labels -->
+        <text class="axis-tick" x="54" y="3" text-anchor="start">W</text>
+        <text class="axis-tick" x="0" y="-54" text-anchor="middle">H</text>
+        <text class="axis-tick" x="-54" y="3" text-anchor="end">E</text>
+        <text class="axis-tick" x="0" y="60" text-anchor="middle">M</text>
+        <!-- vectors (updated live) -->
+        <line id="vec-alpha" class="arrow-a" x1="0" y1="0" x2="0" y2="0" stroke-linecap="round"/>
+        <line id="vec-beta"  class="arrow-b" x1="0" y1="0" x2="0" y2="0" stroke-linecap="round"/>
+        <line id="vec-sum"   class="arrow-s" x1="0" y1="0" x2="0" y2="0" stroke-linecap="round"/>
+        <!-- centromere -->
+        <circle id="centromere" class="centromere" cx="0" cy="0" r="0" opacity="0"/>
+      </svg>
+      <div id="phase-readout">
+        <div><span class="arrow-a">α</span> <b id="alpha-mag">0.0</b>
+             <span style="color:var(--mute)">at</span>
+             <b id="alpha-ang">—°</b></div>
+        <div><span class="arrow-b">β</span> <b id="beta-mag">0.0</b>
+             <span style="color:var(--mute)">at</span>
+             <b id="beta-ang">—°</b></div>
+        <div><span class="arrow-s">Σ</span> <b id="sum-mag">0.0</b>
+             <span style="color:var(--mute)">at</span>
+             <b id="sum-ang">—°</b></div>
+        <div style="margin-top:4px"><span style="color:var(--mute)">cos</span>
+             <b id="phase-cos">+0.00</b></div>
+      </div>
+    </div>
+  </div>
+
   <div class="meta">
     <span class="kw-a">α</span> temp 1.0 · top_p 1.0 &nbsp;·&nbsp;
     <span class="kw-b">β</span> temp 0.15<br/>
@@ -307,8 +373,8 @@ window.addEventListener('resize', resize); resize();
 
 /* ---------- lights ---------- */
 scene.add(new THREE.AmbientLight(0xffffff, 0.28));
-const pLove = new THREE.PointLight(0xff3aa4, 1.6, 90); pLove.position.set(12, 10, 12); scene.add(pLove);
-const pEvol = new THREE.PointLight(0x3af0ff, 1.6, 90); pEvol.position.set(-12,-10, 12); scene.add(pEvol);
+const pLove = new THREE.PointLight(0xE26D4E, 1.6, 90); pLove.position.set(12, 10, 12); scene.add(pLove);
+const pEvol = new THREE.PointLight(0x62C0B5, 1.6, 90); pEvol.position.set(-12,-10, 12); scene.add(pEvol);
 const pKey  = new THREE.DirectionalLight(0xffffff, 0.15); pKey.position.set(0, 30, 20); scene.add(pKey);
 
 /* ---------- helix ---------- */
@@ -327,8 +393,8 @@ function tubeFrom(points, color) {
   });
   return new THREE.Mesh(geo, mat);
 }
-const alphaStrand = tubeFrom(alphaPts, 0xff3aa4);
-const betaStrand  = tubeFrom(betaPts,  0x3af0ff);
+const alphaStrand = tubeFrom(alphaPts, 0xE26D4E);
+const betaStrand  = tubeFrom(betaPts,  0x62C0B5);
 scene.add(alphaStrand); scene.add(betaStrand);
 
 /* rungs */
@@ -348,11 +414,11 @@ for (let i = 0; i < HELIX_N; i++) {
 /* nodes */
 const codonGeo = new THREE.SphereGeometry(0.18, 12, 12);
 const alphaNodes = alphaPts.map(p => {
-  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0xff3aa4, emissive: 0xff3aa4, emissiveIntensity: 0.25 }));
+  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0xE26D4E, emissive: 0xE26D4E, emissiveIntensity: 0.25 }));
   m.position.copy(p); scene.add(m); return m;
 });
 const betaNodes = betaPts.map(p => {
-  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0x3af0ff, emissive: 0x3af0ff, emissiveIntensity: 0.25 }));
+  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0x62C0B5, emissive: 0x62C0B5, emissiveIntensity: 0.25 }));
   m.position.copy(p); scene.add(m); return m;
 });
 
@@ -413,13 +479,13 @@ function stepRungAnims(now) {
       const s = 1 + Math.sin(Math.min(1, t) * Math.PI) * 0.35;
       a.rung.scale.set(s, 1, s);
       const glow = Math.sin(Math.min(1, t) * Math.PI);
-      a.rung.material.color.setHex(0x7cff7c);
-      a.rung.material.emissive.setHex(0x7cff7c);
+      a.rung.material.color.setHex(0xE8B558);
+      a.rung.material.emissive.setHex(0xE8B558);
       a.rung.material.emissiveIntensity = 0.6 + glow * 1.8;
     } else { // disagree — rapid red flicker
       const flicker = (Math.sin(t * 60) > 0) ? 1 : 0.2;
-      a.rung.material.color.setHex(0xff3355);
-      a.rung.material.emissive.setHex(0xff3355);
+      a.rung.material.color.setHex(0x8F3A28);
+      a.rung.material.emissive.setHex(0x8F3A28);
       a.rung.material.emissiveIntensity = 0.5 + flicker * 1.6;
       a.rung.scale.set(1, 1, 1);
     }
@@ -524,7 +590,56 @@ function append(el, text, color) {
 }
 function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
 
-/* ---------- WebSocket ---------- */
+/* ---------- Phase compass — α/β/sum vectors on the WHEM unit circle ---------- */
+/* SVG coords: +x = east, -y = north (SVG Y grows downward, so we negate the
+   server's +y to put H=90° visually at the top).                           */
+const PHASE_SCALE = 48; // px per unit of (normalized) strand magnitude
+function _setVec(id, x, y) {
+  // Normalize to a reasonable length so very-long runs don't overflow.
+  const mag = Math.hypot(x, y);
+  const norm = mag === 0 ? 0 : Math.min(1, mag / 30);  // matches server's phase_magnitude
+  const scale = norm === 0 ? 0 : (PHASE_SCALE * norm) / mag;
+  const x2 = +(x * scale).toFixed(2);
+  const y2 = -(y * scale).toFixed(2);  // SVG Y is inverted
+  const el = document.getElementById(id);
+  el.setAttribute('x2', x2);
+  el.setAttribute('y2', y2);
+}
+function _fmtAngle(x, y) {
+  if (x === 0 && y === 0) return '—°';
+  let deg = Math.atan2(y, x) * 180 / Math.PI;
+  return (deg >= 0 ? '+' : '') + deg.toFixed(0) + '°';
+}
+function updatePhase(p) {
+  _setVec('vec-alpha', p.alpha.x, p.alpha.y);
+  _setVec('vec-beta',  p.beta.x,  p.beta.y);
+  _setVec('vec-sum',   p.sum.x,   p.sum.y);
+  document.getElementById('alpha-mag').textContent = Math.hypot(p.alpha.x, p.alpha.y).toFixed(1);
+  document.getElementById('alpha-ang').textContent = _fmtAngle(p.alpha.x, p.alpha.y);
+  document.getElementById('beta-mag').textContent  = Math.hypot(p.beta.x,  p.beta.y ).toFixed(1);
+  document.getElementById('beta-ang').textContent  = _fmtAngle(p.beta.x,  p.beta.y);
+  document.getElementById('sum-mag').textContent   = Math.hypot(p.sum.x,   p.sum.y  ).toFixed(1);
+  document.getElementById('sum-ang').textContent   = _fmtAngle(p.sum.x,   p.sum.y);
+  const cos = p.cosine;
+  document.getElementById('phase-cos').textContent = (cos >= 0 ? '+' : '') + cos.toFixed(2);
+  // Centromere glows when α and β phase-lock — the sum vector is small
+  // (they cancel each other out) AND the cosine is high.
+  const cen = document.getElementById('centromere');
+  const sumMag = Math.hypot(p.sum.x, p.sum.y);
+  const collapseFactor = sumMag < 5 ? 1 - (sumMag / 5) : 0;  // 1 when sum→0
+  const glow = Math.max(0, cos) * Math.max(collapseFactor, 0.2);  // weighted by agreement
+  cen.setAttribute('r', (2 + glow * 6).toFixed(1));
+  cen.setAttribute('opacity', (0.3 + glow * 0.7).toFixed(2));
+  // Hue: green when aligned, red when anti-aligned, grey near orthogonal.
+  if (cos > 0.3)      cen.style.fill = 'var(--zp)';
+  else if (cos < -0.3) cen.style.fill = '#8F3A28';
+  else                cen.style.fill = 'var(--mute)';
+}
+function resetPhase() {
+  updatePhase({ alpha:{x:0,y:0}, beta:{x:0,y:0}, sum:{x:0,y:0}, cosine: 0 });
+}
+
+/* ---------- WebSocket (typed envelopes; falls back to ?v=0 flat shape) ---------- */
 const wsDot = document.getElementById('ws-dot');
 function connectWS() {
   let ws;
@@ -534,14 +649,65 @@ function connectWS() {
   ws.onerror = () => { try { ws.close(); } catch (_) {} };
   ws.onmessage = (m) => {
     let ev; try { ev = JSON.parse(m.data); } catch { return; }
+
+    // Typed envelope path — CLAUDE.md port-7777 contract.
+    if (ev.type) {
+      switch (ev.type) {
+        case 'token': {
+          const strand = (ev.strand || '').toUpperCase();
+          if (strand === 'LOVE') {
+            append(loveBody, ev.text, '#E26D4E');
+            pulse(alphaNodes, alphaCursor++, 0xE26D4E);
+          } else if (strand === 'EVOL') {
+            append(evolBody, ev.text, '#62C0B5');
+            pulse(betaNodes, betaCursor++, 0x62C0B5);
+          }
+          return;
+        }
+        case 'distill':
+          append(zpBody, ev.text, '#E8B558');
+          animateRung(Math.floor(Math.random() * HELIX_N), 'agree');
+          return;
+        case 'score':
+          setChip(ev.whem, ev.jaccard);
+          return;
+        case 'phase':
+          updatePhase(ev);
+          // Also update the headline agreement immediately.
+          if (typeof ev.agreement === 'number') {
+            const ag = Math.max(0, Math.min(1, ev.agreement));
+            document.getElementById('agreement-num').textContent = ag.toFixed(2);
+            document.getElementById('agreement-fill').style.width = (ag * 100).toFixed(1) + '%';
+          }
+          return;
+        case 'thermal': {
+          const pJ = ev.pj || 0;
+          document.getElementById('thermal-value').textContent = pJ.toFixed(3) + ' pJ';
+          updateThermalRing(pJ);
+          return;
+        }
+        case 'observer': {
+          const el = document.getElementById('observer-line');
+          const themes = (ev.themes || []).slice(0, 3).join(' · ');
+          el.textContent = `OBSERVER · ${ev.count} exchanges${themes ? ' · ' + themes : ''}`;
+          return;
+        }
+        case 'run':
+          // phase==='start' or 'end' — visual cue only.
+          return;
+      }
+      return;
+    }
+
+    // Legacy flat-shape path (server in ?v=0 mode).
     if (ev.strand === 'LOVE') {
-      append(loveBody, ev.text, '#ff3aa4');
-      pulse(alphaNodes, alphaCursor++, 0xff3aa4);
+      append(loveBody, ev.text, '#E26D4E');
+      pulse(alphaNodes, alphaCursor++, 0xE26D4E);
     } else if (ev.strand === 'EVOL') {
-      append(evolBody, ev.text, '#3af0ff');
-      pulse(betaNodes, betaCursor++, 0x3af0ff);
+      append(evolBody, ev.text, '#62C0B5');
+      pulse(betaNodes, betaCursor++, 0x62C0B5);
     } else if (ev.strand === 'ZEROPOINT') {
-      append(zpBody, ev.text, '#7cff7c');
+      append(zpBody, ev.text, '#E8B558');
       animateRung(Math.floor(Math.random() * HELIX_N), 'agree');
     }
   };
@@ -585,15 +751,17 @@ function updateThermalRing(pJ) {
 async function pollHUD() {
   try {
     const t = await fetch(API + '/thermal').then(r => r.json());
-    const pJ = t.joules * 1e12;
+    // Prefer public keys (pj/bits/kt_ln2); fall back to legacy joules*1e12.
+    const pJ = (typeof t.pj === 'number') ? t.pj : (t.joules * 1e12);
+    const joules = (typeof t.pj === 'number') ? t.pj * 1e-12 : (t.joules || 0);
     document.getElementById('thermal-value').textContent = pJ.toFixed(3) + ' pJ';
     document.getElementById('thermal-tokens').textContent =
-      `${t.tokens} tokens · ${t.wall_seconds.toFixed(1)}s`;
+      `${t.tokens} tokens · ${(t.wall_seconds || 0).toFixed(1)}s`;
     updateThermalRing(pJ);
 
     // kWh compare line
-    const kWh = t.joules / 3.6e6;
-    const baselineWh = (WATT_BASELINE * t.wall_seconds) / 3600; // Wh
+    const kWh = joules / 3.6e6;
+    const baselineWh = (WATT_BASELINE * (t.wall_seconds || 0)) / 3600; // Wh
     const consumedStr = kWh.toExponential(2);
     document.getElementById('thermal-compare').textContent = '';
     const line = document.getElementById('thermal-compare');
@@ -604,8 +772,13 @@ async function pollHUD() {
     line.appendChild(s1); line.appendChild(s2); line.appendChild(s3); line.appendChild(s4);
 
     try {
-      const o = await fetch(API + '/observer').then(r => r.json());
-      const themes = (o.themes || []).slice(0, 3).map(([w]) => w).join(' · ');
+      // Primary route is /observe; fall back to /observer if the server is
+      // still on the old naming.
+      let o;
+      try { o = await fetch(API + '/observe').then(r => r.json()); }
+      catch (_) { o = await fetch(API + '/observer').then(r => r.json()); }
+      const themes = (o.themes || []).slice(0, 3)
+        .map(it => Array.isArray(it) ? it[0] : it).join(' · ');
       const el = document.getElementById('observer-line');
       el.textContent = `OBSERVER · ${o.count} exchanges${themes ? ' · ' + themes : ''}`;
     } catch (_) {}
@@ -617,6 +790,16 @@ async function pollHUD() {
       document.getElementById('agreement-num').textContent = ag.toFixed(2);
       document.getElementById('agreement-fill').style.width = (ag * 100).toFixed(1) + '%';
 
+      // If the /result includes phase data (new server), hydrate the compass.
+      if (r.phase) {
+        updatePhase({
+          alpha:  r.phase.alpha,
+          beta:   r.phase.beta,
+          sum:    r.phase.sum,
+          cosine: r.phase.cosine,
+        });
+      }
+
       // rung sector coloring based on pass/fail
       const entries = Object.values(r.scores);
       entries.forEach((s, idx) => {
@@ -624,7 +807,7 @@ async function pollHUD() {
         const end   = Math.floor((idx + 1) * (HELIX_N / entries.length));
         const pass = s >= ZP_THRESHOLD;
         for (let i = start; i < end; i++) {
-          if (!rungs[i].userData.anim) setRung(i, pass ? 0x7cff7c : 0xff3355);
+          if (!rungs[i].userData.anim) setRung(i, pass ? 0xE8B558 : 0x8F3A28);
         }
         // one pulse event per bucket
         animateRung(start + 3, pass ? 'agree' : 'disagree');
@@ -643,13 +826,14 @@ window.sendPrompt = async (e) => {
   clearChildren(loveBody); clearChildren(evolBody); clearChildren(zpBody);
   alphaCursor = 0; betaCursor = 0;
   resetChips();
+  resetPhase();
   document.getElementById('agreement-fill').style.width = '0%';
   document.getElementById('agreement-num').textContent = '0.00';
   try {
     await fetch(API + '/prompt', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ text: prompt }),
     });
   } catch (err) { console.error(err); }
   el.value = '';

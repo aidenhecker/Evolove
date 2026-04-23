@@ -75,7 +75,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         return;
       }
       try {
-        await post("/prompt", { prompt: text });
+        await post("/prompt", { text });
         vscode.window.showInformationMessage(
           "LOVE + EVOL running. Open the helix viz to watch."
         );

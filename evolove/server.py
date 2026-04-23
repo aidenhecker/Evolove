@@ -36,6 +36,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .callosum import Callosum
+from .chromosome import Chromosome
 from .observer import get_observer
 from .strands import make_pair
 from .zeropoint import DEFAULT_THRESHOLD, Zeropoint
@@ -47,7 +48,7 @@ MAX_PROMPT_CHARS = 8192
 
 bus = Callosum()
 thermal = ThermalMeter()
-_state: dict = {"running": False, "last_prompt": "", "last_result": None}
+_state: dict = {"running": False, "last_prompt": "", "last_result": None, "last_chromosome": None}
 # Guards the check-then-set in POST /prompt so two concurrent requests can't
 # both sneak past `running` being False. The lock is not awaited inside _run —
 # it's only held across the transition, so long runs don't block HTTP workers.
@@ -105,6 +106,8 @@ async def _run(prompt: str, threshold: float) -> None:
 
     # POST /prompt already flipped running=True under the lock.
     _state["last_result"] = None
+    _state["last_chromosome"] = None
+    t_start = time.time()
     await bus.publish({"type": "run", "phase": "start", "prompt": prompt})
 
     try:
@@ -197,6 +200,26 @@ async def _run(prompt: str, threshold: float) -> None:
         _state["last_result"]["observer_count"] = observer.count
         _state["last_result"]["observer_run_id"] = entry.run_id
 
+        # Freeze the run as a Chromosome — narrative-complete shape for the
+        # /chromosome endpoint, the viz TACG signature, and future bench
+        # scoring of shape diversity across runs.
+        t_end = time.time()
+        chromo = Chromosome.from_run(
+            prompt=prompt,
+            love_buf=result.alpha_buf,
+            evol_buf=result.beta_buf,
+            love_tokens=getattr(alpha, "_idx", 0),
+            evol_tokens=getattr(beta, "_idx", 0),
+            gate=result,
+            threshold=threshold,
+            distilled=distilled_text,
+            t_start=t_start,
+            t_end=t_end,
+            run_id=entry.run_id,
+            thermal_pj=thermal.joules() * 1e12,
+        )
+        _state["last_chromosome"] = chromo
+
         await bus.publish({
             "type": "observer",
             "count": observer.count,
@@ -268,6 +291,29 @@ async def thermal_endpoint():
 @app.get("/result")
 async def last_result():
     return _state["last_result"] or {}
+
+
+@app.get("/chromosome")
+async def last_chromosome():
+    """Most recent run as a narrative-complete chromosome summary.
+
+    Shape fields:
+        shape        4-char TACG signature — e.g. "T.C." if only W and E
+                     buckets survived the gate.
+        agreement    mean of non-zero jaccard scores, [0, 1].
+        kept         dict of WHEM -> joined surviving text per bucket.
+        dropped_whem list of WHEM bucket letters that did NOT survive.
+        love_tokens  α-strand token count.
+        evol_tokens  β-strand token count.
+        long_arm     the ZEROPOINT distilled answer (the centromere's
+                     synthesis of the kept buckets).
+        duration_s   wall time telomere-to-telomere.
+        thermal_pj   Landauer lower bound (picojoules).
+    """
+    chromo = _state.get("last_chromosome")
+    if chromo is None:
+        return {}
+    return chromo.to_summary()
 
 
 async def _observer_state() -> dict:

@@ -7,6 +7,7 @@ evolove CLI — one binary, several verbs.
     evolove decode  <file.evol>   rehydrate a .evol sidecar
     evolove observe               print observer state (recent + identity)
     evolove consolidate           rewrite observer-identity.md from the log
+    evolove seeds                 print the two model seeds at the core
 
 Keeps dependencies minimal — no argparse magic, no click, just stdlib.
 """
@@ -201,6 +202,20 @@ def main(argv: list[str] | None = None) -> int:
     if cmd == "consolidate":
         text = asyncio.run(get_observer().consolidate())
         print(text)
+        return 0
+    if cmd == "seeds":
+        from .seeds import DISTILL_MODEL, OPUS, SONNET, STRAND_MODEL
+        pink = "\033[38;5;205m"; cyan = "\033[38;5;51m"
+        green = "\033[38;5;120m"; dim = "\033[2m"; reset = "\033[0m"
+        print(f"\n  {dim}two seeds at the core{reset}")
+        print(f"    {pink}SONNET{reset} {dim}=>{reset} {SONNET}"
+              f"  {dim}(chromatids: LOVE α + EVOL β){reset}")
+        print(f"    {green}OPUS{reset}   {dim}=>{reset} {OPUS}"
+              f"  {dim}(centromere: ZEROPOINT distill){reset}")
+        print(f"\n  {dim}wiring aliases{reset}")
+        print(f"    STRAND_MODEL  = {STRAND_MODEL}")
+        print(f"    DISTILL_MODEL = {DISTILL_MODEL}")
+        print(f"\n  {dim}change models in evolove/seeds.py — every site follows.{reset}\n")
         return 0
     print(__doc__)
     return 1

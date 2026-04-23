@@ -52,7 +52,7 @@ def _get(path: str) -> dict:
 class Actions:
     def evolove_speak(phrase: str):  # type: ignore[no-untyped-def]
         """Send a prompt through the alpha+beta harness."""
-        _post("/prompt", {"prompt": phrase})
+        _post("/prompt", {"text": phrase})
 
     def evolove_align():
         """No-op hook; Talon scripts use this to refocus the browser prompt."""
