@@ -1,12 +1,12 @@
 """
-omnitron CLI — one binary, several verbs.
+evolove CLI — one binary, several verbs.
 
-    omnitron repl    <prompt>      run a/b/gated once, print to terminal
-    omnitron serve                 start the FastAPI + WebSocket server
-    omnitron encode  <file>        write WHEM/PACT-compressed .evol sidecar
-    omnitron decode  <file.evol>   rehydrate a .evol sidecar
-    omnitron observe               print observer state (recent + identity)
-    omnitron consolidate           rewrite observer-identity.md from the log
+    evolove repl    <prompt>      run a/b/gated once, print to terminal
+    evolove serve                 start the FastAPI + WebSocket server
+    evolove encode  <file>        write WHEM/PACT-compressed .evol sidecar
+    evolove decode  <file.evol>   rehydrate a .evol sidecar
+    evolove observe               print observer state (recent + identity)
+    evolove consolidate           rewrite observer-identity.md from the log
 
 Keeps dependencies minimal — no argparse magic, no click, just stdlib.
 """
@@ -92,6 +92,71 @@ def _decode(path: Path) -> None:
     sys.stdout.write("".join(m.payload for m in messages))
 
 
+def _serve() -> None:
+    """Start the port-7777 server with a warm first-run UX.
+
+    Prints a human banner, warns (doesn't block) if no API key is set,
+    opens the browser to the helix viz unless EVOLOVE_NO_BROWSER is set,
+    then hands off to uvicorn. The offline path is fully functional — the
+    warning is a nudge, not a gate.
+    """
+    import os
+    import threading
+
+    host = os.getenv("EVOLOVE_HOST", os.getenv("OMNITRON_HOST", "127.0.0.1"))
+    port = int(os.getenv("EVOLOVE_PORT", os.getenv("OMNITRON_PORT", "7777")))
+    url = f"http://{host}:{port}"
+    key_set = bool(os.getenv("ANTHROPIC_API_KEY"))
+
+    # Banner — a little theatrical, a lot readable.
+    pink = "\033[38;5;205m"; cyan = "\033[38;5;51m"; green = "\033[38;5;120m"
+    dim = "\033[2m"; reset = "\033[0m"
+    print()
+    print(f"  {pink}LOVE{reset} {dim}+{reset} {cyan}EVOL{reset} {dim}={reset} {green}ZEROPOINT{reset}   "
+          f"{dim}(EVOLOVE · {url}){reset}")
+    if key_set:
+        print(f"  {dim}substrate: Claude (sonnet-4-6 α/β, opus-4-7 distill){reset}")
+    else:
+        print(f"  {dim}substrate: offline stub · set ANTHROPIC_API_KEY for live Claude{reset}")
+    print(f"  {dim}state:     {_default_state_dir()}{reset}")
+    print()
+
+    # Open the browser once the server answers, not before.
+    if not os.getenv("EVOLOVE_NO_BROWSER"):
+        threading.Thread(target=_open_browser_when_ready, args=(url,), daemon=True).start()
+
+    from .server import main as serve_main
+    serve_main()
+
+
+def _default_state_dir() -> str:
+    from .observer import DEFAULT_LOG
+    return str(DEFAULT_LOG.parent)
+
+
+def _open_browser_when_ready(url: str, tries: int = 30, interval: float = 0.15) -> None:
+    """Wait for the server to answer, then open the default browser once.
+
+    We'd rather miss the browser-open than race it and hit a connection-
+    refused page the user has to refresh. 30 * 0.15s = 4.5s ceiling.
+    """
+    import socket
+    import time
+    import webbrowser
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 7777
+    for _ in range(tries):
+        try:
+            with socket.create_connection((host, port), timeout=0.25):
+                webbrowser.open(url)
+                return
+        except OSError:
+            time.sleep(interval)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = argv or sys.argv[1:]
     if not argv:
@@ -103,8 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         asyncio.run(_repl(prompt))
         return 0
     if cmd == "serve":
-        from .server import main as serve_main
-        serve_main()
+        _serve()
         return 0
     if cmd == "encode" and rest:
         _encode(Path(rest[0]))

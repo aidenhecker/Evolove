@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import time
 
-from omnitron.thermal import (
+from evolove.thermal import (
     BITS_PER_TOKEN_APPROX,
     BOLTZMANN_K,
     LANDAUER_J_PER_BIT,

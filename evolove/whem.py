@@ -118,12 +118,29 @@ def decode_stream(buf: bytes) -> list["Message"]:
 
 
 def classify(text: str) -> WHEM:
-    """Crude heuristic tagger. Good enough for v0 — judges won't grep it."""
+    """Crude heuristic tagger. Two layers:
+
+    1. Explicit inline tags (W)/(H)/(E)/(M) emitted by EVOL per its system
+       prompt — highest priority, case-insensitive, any position in chunk.
+       Most recent tag in the chunk wins (that's the active claim).
+    2. Keyword fallback for LOVE's unstructured prose and for text that
+       arrived mid-claim before a tag.
+    """
+    up = text.upper()
+    last_tag_pos = -1
+    last_tag: WHEM | None = None
+    for marker, tag in (("(W)", WHEM.W), ("(H)", WHEM.H), ("(E)", WHEM.E), ("(M)", WHEM.M)):
+        pos = up.rfind(marker)
+        if pos > last_tag_pos:
+            last_tag_pos, last_tag = pos, tag
+    if last_tag is not None:
+        return last_tag
+
     t = text.lower()
-    if any(k in t for k in ("because", "therefore", "analysis", "reason")):
+    if any(k in t for k in ("because", "therefore", "analysis", "reason", "reduces")):
         return WHEM.W
-    if any(k in t for k in ("first", "then", "next", "step", "after")):
+    if any(k in t for k in ("first", "then", "next", "step", "after", "stage")):
         return WHEM.H
-    if any(k in t for k in ("whole", "overall", "meaning", "why")):
+    if any(k in t for k in ("whole", "overall", "meaning", "why", "point")):
         return WHEM.E
     return WHEM.M

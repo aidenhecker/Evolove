@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from omnitron.observer import MAX_INJECTED_CHARS, Entry, Observer
+from evolove.observer import MAX_INJECTED_CHARS, Entry, Observer
 
 
 @pytest.fixture

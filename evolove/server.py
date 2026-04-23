@@ -1,5 +1,5 @@
 """
-OMNITRON public port 7777 contract.
+EVOLOVE public port 7777 contract.
 
 One process. All clients (viz, editor, Talon, CLI) use this surface.
 
@@ -28,14 +28,16 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import AliasChoices, BaseModel, Field
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .callosum import Callosum
 from .observer import get_observer
-from .strands import make_pair, StrandEvent
+from .strands import make_pair
 from .zeropoint import DEFAULT_THRESHOLD, Zeropoint
 from .thermal import ThermalMeter
 
@@ -62,6 +64,15 @@ class PromptIn(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+# Wire-layer strand naming. Internal code uses "LOVE"/"EVOL"/"ZEROPOINT"
+# (grep-friendly); the public WS envelope uses lowercase per CLAUDE.md.
+_WIRE_STRAND = {"LOVE": "love", "EVOL": "evol", "ZEROPOINT": "zeropoint"}
+
+# Emit a thermal envelope every N token-ticks to keep the HUD responsive
+# without spamming the WS (tokens can arrive >100/s on hot runs).
+THERMAL_EMIT_EVERY = 10
+
+
 async def _run(prompt: str, threshold: float) -> None:
     alpha, beta = make_pair()
     gate = Zeropoint(threshold=threshold)
@@ -69,42 +80,82 @@ async def _run(prompt: str, threshold: float) -> None:
     identity = observer.identity_context()
     thermal.reset()
 
+    async def emit_thermal() -> None:
+        await bus.publish({
+            "type": "thermal",
+            "pj": thermal.joules() * 1e12,
+            "bits": thermal.token_count * thermal.bits_per_token,
+            "tokens": thermal.token_count,
+        })
+
     async def pump(strand):
         async for ev in strand.stream(prompt):
             gate.absorb(ev)
             thermal.tick()
-            await bus.publish(ev)
+            await bus.publish({
+                "type": "token",
+                "strand": _WIRE_STRAND.get(ev.strand, ev.strand.lower()),
+                "text": ev.text,
+                "whem": ev.whem.value,
+                "idx": ev.index,
+                "codon": ev.codon,
+            })
+            if thermal.token_count % THERMAL_EMIT_EVERY == 0:
+                await emit_thermal()
 
     # POST /prompt already flipped running=True under the lock.
     _state["last_result"] = None
+    await bus.publish({"type": "run", "phase": "start", "prompt": prompt})
+
     try:
         await asyncio.gather(pump(alpha), pump(beta))
         result = gate.evaluate()
+
+        # Emit one score envelope per WHEM bucket so the viz can light the
+        # centromere per-bucket as the gate decides.
+        for w, s in result.scores.items():
+            await bus.publish({
+                "type": "score",
+                "whem": w.value,
+                "jaccard": s,
+                "pass": s >= threshold,
+            })
+
+        # Persist gate state to /result before distill starts so HTTP pollers
+        # can see agreement+scores while ZEROPOINT is still streaming.
         _state["last_result"] = {
-            "agreement": result.agreement,
+            # public (CLAUDE.md) keys
+            "love": result.alpha_buf,
+            "evol": result.beta_buf,
             "scores": {w.value: s for w, s in result.scores.items()},
+            "distill": "",
+            "thermal_pj": thermal.joules() * 1e12,
+            # legacy keys — viz/editor/voice still read these today
+            "agreement": result.agreement,
             "kept": {w.value: t for w, t in result.kept.items()},
             "dropped": {w.value: t for w, t in result.dropped.items()},
             "observer_count": observer.count,
         }
-        # stream the distilled ZEROPOINT answer — injecting the observer's
-        # accumulated identity so the voice is continuous across runs.
-        whem_tag = next(iter(result.kept), next(iter(result.scores)))
+
+        # Stream distilled ZEROPOINT answer — identity injected from observer.
         distilled_chunks: list[str] = []
         idx = 0
         async for chunk in gate.distill(prompt, result, identity=identity):
             idx += 1
             thermal.tick()
             distilled_chunks.append(chunk)
-            ev = StrandEvent(
-                strand="ZEROPOINT",
-                text=chunk,
-                codon="*Z*",
-                whem=whem_tag,
-                index=idx,
-            )
-            await bus.publish(ev)
-        # Commit this exchange to the observer's long-term memory.
+            await bus.publish({
+                "type": "distill",
+                "text": chunk,
+                "idx": idx,
+            })
+            if thermal.token_count % THERMAL_EMIT_EVERY == 0:
+                await emit_thermal()
+
+        # Final thermal reading for this run.
+        await emit_thermal()
+
+        # Commit exchange to observer.
         distilled_text = "".join(distilled_chunks)
         entry = observer.record(
             prompt=prompt,
@@ -113,8 +164,21 @@ async def _run(prompt: str, threshold: float) -> None:
             kept={w.value: t for w, t in result.kept.items()},
             distilled=distilled_text,
         )
+        _state["last_result"]["distill"] = distilled_text
+        _state["last_result"]["thermal_pj"] = thermal.joules() * 1e12
         _state["last_result"]["observer_count"] = observer.count
         _state["last_result"]["observer_run_id"] = entry.run_id
+
+        await bus.publish({
+            "type": "observer",
+            "count": observer.count,
+            "themes": [w for w, _ in observer.themes()[:8]],
+        })
+        await bus.publish({
+            "type": "run",
+            "phase": "end",
+            "agreement": result.agreement,
+        })
     finally:
         _state["running"] = False
 
@@ -131,10 +195,12 @@ app.add_middleware(
 )
 
 
-@app.get("/")
-async def root():
+@app.get("/status")
+async def status():
+    """Machine-readable status. Browsers hitting `/` get the helix viz via
+    StaticFiles; programs poll `/status` instead."""
     return {
-        "name": "OMNITRON",
+        "name": "EVOLOVE",
         "running": _state["running"],
         "last_prompt": _state["last_prompt"],
         "thermal_joules": thermal.joules(),
@@ -155,11 +221,19 @@ async def prompt(body: PromptIn):
 
 @app.get("/thermal")
 async def thermal_endpoint():
+    j = thermal.joules()
+    bits = thermal.token_count * thermal.bits_per_token
     return {
-        "joules": thermal.joules(),
+        # public (CLAUDE.md) keys
+        "pj": j * 1e12,
+        "bits": bits,
+        "kt_ln2": thermal.LANDAUER_J_PER_BIT,
+        # context
         "tokens": thermal.token_count,
-        "landauer_limit_j_per_bit": thermal.LANDAUER_J_PER_BIT,
         "wall_seconds": thermal.wall_seconds(),
+        # legacy (viz + extension still read these)
+        "joules": j,
+        "landauer_limit_j_per_bit": thermal.LANDAUER_J_PER_BIT,
     }
 
 
@@ -215,32 +289,76 @@ async def observer_consolidate_legacy():
     return await _observer_consolidate()
 
 
+def _legacy_flatten(env: dict) -> dict | None:
+    """Re-render a typed envelope into the pre-cutover flat shape.
+
+    Only `token` and `distill` envelopes had visible wire equivalents in v0;
+    the rest (run/score/thermal/observer) never existed and are dropped.
+    Used exclusively by WS clients that opt in via `?v=0`.
+    """
+    t = env.get("type")
+    if t == "token":
+        strand_up = env["strand"].upper()
+        return {
+            "strand": strand_up,
+            "text": env.get("text", ""),
+            "codon": env.get("codon", ""),
+            "whem": env.get("whem", "M"),
+            "idx": env.get("idx", 0),
+            "t": time.time(),
+        }
+    if t == "distill":
+        return {
+            "strand": "ZEROPOINT",
+            "text": env.get("text", ""),
+            "codon": "*Z*",
+            "whem": "M",
+            "idx": env.get("idx", 0),
+            "t": time.time(),
+        }
+    return None
+
+
 @app.websocket("/stream")
 async def stream(ws: WebSocket):
     await ws.accept()
+    legacy = ws.query_params.get("v") == "0"
     q = bus.subscribe()
     try:
         while True:
-            ev: StrandEvent = await q.get()
-            await ws.send_text(json.dumps({
-                "strand": ev.strand,
-                "text": ev.text,
-                "codon": ev.codon,
-                "whem": ev.whem.value,
-                "idx": ev.index,
-                "t": time.time(),
-            }))
+            env = await q.get()
+            if legacy:
+                flat = _legacy_flatten(env)
+                if flat is None:
+                    continue
+                await ws.send_text(json.dumps(flat))
+            else:
+                # Typed envelope — add a server timestamp for any consumer
+                # that wants it, then emit as-is.
+                env_out = dict(env)
+                env_out.setdefault("t", time.time())
+                await ws.send_text(json.dumps(env_out))
     except WebSocketDisconnect:
         pass
     finally:
         bus.unsubscribe(q)
 
 
+# Mount viz LAST so API routes match first. `index.html` at `/`, JS/CSS/JSON
+# siblings served from the same mount. Bundled inside the wheel via
+# [tool.setuptools.package-data] — works after `pipx install` with no repo
+# clone. Falls back to the repo layout for `PYTHONPATH=.` dev.
+_VIZ_DIR = Path(__file__).parent / "visual"
+if _VIZ_DIR.is_dir() and any(_VIZ_DIR.glob("*.html")):
+    app.mount("/", StaticFiles(directory=str(_VIZ_DIR), html=True), name="viz")
+
+
 def main():
     import uvicorn
-    host = os.getenv("OMNITRON_HOST", "127.0.0.1")
-    port = int(os.getenv("OMNITRON_PORT", "7777"))
-    uvicorn.run("omnitron.server:app", host=host, port=port, reload=False)
+    # Accept both EVOLOVE_* and OMNITRON_* env vars during the brand rollover.
+    host = os.getenv("EVOLOVE_HOST", os.getenv("OMNITRON_HOST", "127.0.0.1"))
+    port = int(os.getenv("EVOLOVE_PORT", os.getenv("OMNITRON_PORT", "7777")))
+    uvicorn.run("evolove.server:app", host=host, port=port, reload=False)
 
 
 if __name__ == "__main__":

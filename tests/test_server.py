@@ -7,14 +7,14 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from omnitron.server import MAX_PROMPT_CHARS, PromptIn, _state, app
+from evolove.server import MAX_PROMPT_CHARS, PromptIn, _state, app
 
 
 class TestPromptInValidation:
     def test_happy_path_canonical_field(self):
         p = PromptIn(text="hello")
         assert p.text == "hello"
-        assert p.threshold == 0.18
+        assert p.threshold == 0.15  # tracks DEFAULT_THRESHOLD
 
     def test_happy_path_legacy_alias(self):
         # "prompt" is the Pydantic alias kept for older clients.
@@ -60,14 +60,24 @@ async def _client():
 
 
 class TestRootEndpoints:
-    def test_root(self):
+    def test_status(self):
+        # `/` was remapped to the static viz; the JSON status lives at /status.
+        async def go():
+            async with await _client() as c:
+                r = await c.get("/status")
+                assert r.status_code == 200
+                data = r.json()
+                assert data["name"] == "EVOLOVE"
+                assert data["running"] is False
+        asyncio.run(go())
+
+    def test_root_serves_html_viz(self):
         async def go():
             async with await _client() as c:
                 r = await c.get("/")
                 assert r.status_code == 200
-                data = r.json()
-                assert data["name"] == "OMNITRON"
-                assert data["running"] is False
+                assert "text/html" in r.headers.get("content-type", "")
+                assert b"<!doctype html>" in r.content.lower()[:200]
         asyncio.run(go())
 
     def test_result_empty_when_no_runs(self):

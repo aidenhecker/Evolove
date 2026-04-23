@@ -1,6 +1,6 @@
-// OMNITRON · PACT — VS Code extension.
+// EVOLOVE · PACT — VS Code extension.
 //
-// Four commands. All shell out to the local `omnitron` CLI via execFile
+// Four commands. All shell out to the local `evolove` CLI via execFile
 // (argv form, no shell) or hit the server at 127.0.0.1:7777 over HTTP.
 // The extension is deliberately thin: all the interesting behavior lives
 // in the Python harness.
@@ -15,7 +15,7 @@ const OMNI_URL = "http://127.0.0.1:7777";
 const pexec = promisify(childProcess.execFile);
 
 async function runOmnitron(args: string[], cwd: string): Promise<string> {
-  const { stdout } = await pexec("python3", ["-m", "omnitron.cli", ...args], {
+  const { stdout } = await pexec("python3", ["-m", "evolove.cli", ...args], {
     cwd,
     env: { ...process.env, PYTHONPATH: cwd },
   });
@@ -32,17 +32,17 @@ async function post(path: string, body: unknown): Promise<any> {
 }
 
 export function activate(ctx: vscode.ExtensionContext) {
-  const omnitronRoot =
-    vscode.workspace.getConfiguration("omnitron").get<string>("root") ||
-    process.env.OMNITRON_ROOT ||
+  const evoloveRoot =
+    vscode.workspace.getConfiguration("evolove").get<string>("root") ||
+    process.env.EVOLOVE_ROOT ||
     "/Users/amh/ONW/OMNITRON";
 
   ctx.subscriptions.push(
-    vscode.commands.registerCommand("omnitron.encode", async () => {
+    vscode.commands.registerCommand("evolove.encode", async () => {
       const doc = vscode.window.activeTextEditor?.document;
       if (!doc) return;
       try {
-        await runOmnitron(["encode", doc.fileName], omnitronRoot);
+        await runOmnitron(["encode", doc.fileName], evoloveRoot);
         vscode.window.showInformationMessage(
           `Encoded to ${doc.fileName}.evol`
         );
@@ -51,11 +51,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     }),
 
-    vscode.commands.registerCommand("omnitron.decode", async () => {
+    vscode.commands.registerCommand("evolove.decode", async () => {
       const doc = vscode.window.activeTextEditor?.document;
       if (!doc) return;
       try {
-        const out = await runOmnitron(["decode", doc.fileName], omnitronRoot);
+        const out = await runOmnitron(["decode", doc.fileName], evoloveRoot);
         const target = await vscode.workspace.openTextDocument({
           content: out,
           language: "plaintext",
@@ -66,7 +66,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     }),
 
-    vscode.commands.registerCommand("omnitron.ask", async () => {
+    vscode.commands.registerCommand("evolove.ask", async () => {
       const ed = vscode.window.activeTextEditor;
       if (!ed) return;
       const text = ed.document.getText(ed.selection) || "";
@@ -81,13 +81,13 @@ export function activate(ctx: vscode.ExtensionContext) {
         );
       } catch {
         vscode.window.showErrorMessage(
-          `Is the OMNITRON server running? (omnitron serve)`
+          `Is the EVOLOVE server running? (evolove serve)`
         );
       }
     }),
 
-    vscode.commands.registerCommand("omnitron.openViz", async () => {
-      const file = vscode.Uri.file(`${omnitronRoot}/visual/index.html`);
+    vscode.commands.registerCommand("evolove.openViz", async () => {
+      const file = vscode.Uri.file(`${evoloveRoot}/visual/index.html`);
       vscode.env.openExternal(file);
     })
   );
@@ -96,9 +96,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.StatusBarAlignment.Right,
     100
   );
-  status.text = "$(dna) OMNITRON";
-  status.tooltip = "OMNITRON harness — click to open the helix visualizer";
-  status.command = "omnitron.openViz";
+  status.text = "$(dna) EVOLOVE";
+  status.tooltip = "EVOLOVE harness — click to open the helix visualizer";
+  status.command = "evolove.openViz";
   status.show();
   ctx.subscriptions.push(status);
 
@@ -108,9 +108,9 @@ export function activate(ctx: vscode.ExtensionContext) {
       const r = await fetch(OMNI_URL + "/thermal");
       const j = (await r.json()) as ThermalSnapshot;
       const pJ = (j.joules * 1e12).toFixed(2);
-      status.text = `$(dna) OMNITRON · ${j.tokens}T · ${pJ}pJ`;
+      status.text = `$(dna) EVOLOVE · ${j.tokens}T · ${pJ}pJ`;
     } catch {
-      status.text = "$(dna) OMNITRON · offline";
+      status.text = "$(dna) EVOLOVE · offline";
     }
   }, 1000);
   ctx.subscriptions.push({ dispose: () => clearInterval(poll) });

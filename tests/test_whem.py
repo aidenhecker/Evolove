@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnitron.whem import WHEM, Message, classify
+from evolove.whem import WHEM, Message, classify
 
 
 class TestWHEM:

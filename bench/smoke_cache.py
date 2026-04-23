@@ -23,7 +23,7 @@ import asyncio
 import os
 import sys
 
-from omnitron.prompts import EVOL_SYSTEM, LOVE_SYSTEM
+from evolove.prompts import EVOL_SYSTEM, LOVE_SYSTEM
 
 
 async def main() -> int:

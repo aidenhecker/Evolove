@@ -1,8 +1,8 @@
-# OMNITRON — repo context for Claude sessions
+# EVOLOVE — repo context for Claude sessions
 
 ## What this project is
 
-OMNITRON is a **harness** around an existing LLM substrate (Claude, by
+EVOLOVE is a **harness** around an existing LLM substrate (Claude, by
 default). It is not a new model, a fine-tune, or a scaffold library. It
 runs the substrate as **two anti-parallel strands** of the same weights —
 LOVE at temperature 1.0, top-p 1.0 (max chaos) and EVOL at temperature
@@ -20,22 +20,22 @@ way to tell a fluent confabulation from a fluent fact. Two anti-parallel
 strands mean a mismatch is a **structural** contradiction, not a
 statistical deviation. ZEROPOINT persists every surviving exchange to
 `logs/observer.jsonl` and grows a point of view over time — the observer
-is not re-booted per run, it accumulates. `omnitron consolidate` asks
+is not re-booted per run, it accumulates. `evolove consolidate` asks
 the substrate to rewrite `logs/observer-identity.md` in first person.
 
 ## File map
 
 | path | purpose |
 |------|---------|
-| `omnitron/strands.py` | LOVE / EVOL StrandConfig + streaming; `_offline_stream` fallback when no API key |
-| `omnitron/zeropoint.py` | Jaccard-per-WHEM-bucket gate + Opus distillation; owns `DEFAULT_THRESHOLD` |
-| `omnitron/observer.py` | Persistent ZEROPOINT self; reads/writes `logs/observer.jsonl` and identity .md |
-| `omnitron/prompts.py` | Canonical system prompts; padded >1024 tokens for Sonnet prompt caching |
-| `omnitron/whem.py` | WHEM enum, keyword classifier, PACT wire format (codon strings) |
-| `omnitron/server.py` | FastAPI + WebSocket on port 7777 |
-| `omnitron/cli.py` | `repl` / `serve` / `encode` / `decode` / `observe` / `consolidate` |
-| `omnitron/thermal.py` | Landauer meter (picojoules per surviving bit) |
-| `omnitron/callosum.py` | Async fan-out bus between strands, observer, server |
+| `evolove/strands.py` | LOVE / EVOL StrandConfig + streaming; `_offline_stream` fallback when no API key |
+| `evolove/zeropoint.py` | Jaccard-per-WHEM-bucket gate + Opus distillation; owns `DEFAULT_THRESHOLD` |
+| `evolove/observer.py` | Persistent ZEROPOINT self; reads/writes `logs/observer.jsonl` and identity .md |
+| `evolove/prompts.py` | Canonical system prompts; padded >1024 tokens for Sonnet prompt caching |
+| `evolove/whem.py` | WHEM enum, keyword classifier, PACT wire format (codon strings) |
+| `evolove/server.py` | FastAPI + WebSocket on port 7777 |
+| `evolove/cli.py` | `repl` / `serve` / `encode` / `decode` / `observe` / `consolidate` |
+| `evolove/thermal.py` | Landauer meter (picojoules per surviving bit) |
+| `evolove/callosum.py` | Async fan-out bus between strands, observer, server |
 | `visual/index.html` | Single-file three.js double-helix viz; WS client against :7777 |
 | `visual/landing.html` | Splash / thesis page; links to `index.html` |
 | `editor/extension/` | VS Code "PACT" extension, packaged as .vsix |
@@ -50,7 +50,7 @@ the substrate to rewrite `logs/observer-identity.md` in first person.
 | `visual/source/` | vzsp-visual originals — reference, not built |
 | `editor/source/` | manifestation-engine editor originals — reference, not built |
 
-The 8 `*/source/` directories are the research projects OMNITRON folds
+The 8 `*/source/` directories are the research projects EVOLOVE folds
 in. They are **not** part of the live build graph. Do not edit them.
 
 ## Port 7777 contract
@@ -71,7 +71,7 @@ Single process. All clients (viz, editor, Talon) go through it.
 
 ## Default thresholds and dials
 
-- `DEFAULT_THRESHOLD = 0.18` in `omnitron/zeropoint.py`.
+- `DEFAULT_THRESHOLD = 0.18` in `evolove/zeropoint.py`.
 - Mirrored by hand in `visual/index.html` as `const ZP_THRESHOLD = 0.18`.
 - There is no runtime config file. If you change one, change the other.
 - Strand sampling:
@@ -83,20 +83,20 @@ Single process. All clients (viz, editor, Talon) go through it.
 ## Commands reference
 
 ```
-omnitron repl "<prompt>"      # α / β / ZEROPOINT streams in the terminal
-omnitron serve                # FastAPI + WS on :7777
-omnitron encode file.py       # write file.py.evol (WHEM-tagged PACT frames)
-omnitron decode file.py.evol  # rehydrate
-omnitron observe              # print observer state (count, themes, recent)
-omnitron consolidate          # rewrite logs/observer-identity.md in first person
+evolove repl "<prompt>"      # α / β / ZEROPOINT streams in the terminal
+evolove serve                # FastAPI + WS on :7777
+evolove encode file.py       # write file.py.evol (WHEM-tagged PACT frames)
+evolove decode file.py.evol  # rehydrate
+evolove observe              # print observer state (count, themes, recent)
+evolove consolidate          # rewrite logs/observer-identity.md in first person
 ```
 
-All invoked as `PYTHONPATH=. python3 -m omnitron.cli <verb>`.
+All invoked as `PYTHONPATH=. python3 -m evolove.cli <verb>`.
 
 ## Prompt caching rules
 
 Anthropic's Sonnet prompt-cache floor is **1024 tokens**. The system
-prompts in `omnitron/prompts.py` are deliberately padded above that
+prompts in `evolove/prompts.py` are deliberately padded above that
 line so that each α/β call hits the cache and cost stays flat across
 turns. **Do not shorten them below 1024 tokens** — caching silently
 stops working and the per-turn bill jumps an order of magnitude with
@@ -105,8 +105,8 @@ at the bottom and re-count.
 
 ## Claude substrate (hardcoded model IDs)
 
-- Strands (α, β): `claude-sonnet-4-6` — set in `omnitron/strands.py::StrandConfig`.
-- ZEROPOINT distill: `claude-opus-4-7` — set in `omnitron/zeropoint.py::Zeropoint.__init__`.
+- Strands (α, β): `claude-sonnet-4-6` — set in `evolove/strands.py::StrandConfig`.
+- ZEROPOINT distill: `claude-opus-4-7` — set in `evolove/zeropoint.py::Zeropoint.__init__`.
 
 When migrating to newer models, update **both** sites. There is no
 central model registry.
@@ -130,10 +130,10 @@ both paths before claiming a change works:
 
 ```bash
 unset ANTHROPIC_API_KEY
-PYTHONPATH=. python3 -m omnitron.cli repl "test"   # offline stub path
+PYTHONPATH=. python3 -m evolove.cli repl "test"   # offline stub path
 
 export ANTHROPIC_API_KEY=sk-ant-...
-PYTHONPATH=. python3 -m omnitron.cli repl "test"   # real substrate path
+PYTHONPATH=. python3 -m evolove.cli repl "test"   # real substrate path
 ```
 
 If a change passes offline but fails online, it is almost always a

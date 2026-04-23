@@ -5,9 +5,9 @@ import asyncio
 
 import pytest
 
-from omnitron.strands import StrandEvent
-from omnitron.whem import WHEM
-from omnitron.zeropoint import DEFAULT_THRESHOLD, GateResult, Zeropoint, _jaccard, _words
+from evolove.strands import StrandEvent
+from evolove.whem import WHEM
+from evolove.zeropoint import DEFAULT_THRESHOLD, GateResult, Zeropoint, _jaccard, _words
 
 
 class TestJaccard:
@@ -86,7 +86,8 @@ class TestZeropointGate:
         assert WHEM.W in r.kept
 
     def test_default_threshold_is_exported(self):
-        assert DEFAULT_THRESHOLD == 0.18
+        # Mirrored in evolove/visual/index.html as ZP_THRESHOLD — tune both.
+        assert DEFAULT_THRESHOLD == 0.15
         # Zeropoint uses this by default
         zp = Zeropoint()
         assert zp.threshold == DEFAULT_THRESHOLD

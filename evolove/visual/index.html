@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>OMNITRON — LOVE / EVOL</title>
+<title>EVOLOVE — LOVE / EVOL</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -271,7 +271,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 const API = `http://${location.hostname || '127.0.0.1'}:7777`;
 const WS  = API.replace(/^http/, 'ws') + '/stream';
-const ZP_THRESHOLD = 0.18;                         // keep in sync with omnitron.zeropoint.DEFAULT_THRESHOLD
+const ZP_THRESHOLD = 0.15;                         // keep in sync with evolove.zeropoint.DEFAULT_THRESHOLD
 
 /* ---------- renderer / scene ---------- */
 const canvas = document.getElementById('stage');
@@ -475,7 +475,7 @@ tick();
 
 /* ---------- cinematic intro ---------- */
 let introActive = false;
-const INTRO_KEY = 'omnitron_intro_played';
+const INTRO_KEY = 'evolove_intro_played';
 function runIntro() {
   if (sessionStorage.getItem(INTRO_KEY)) { finishIntro(true); return; }
   introActive = true;

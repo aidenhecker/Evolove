@@ -1,4 +1,4 @@
-# OMNITRON · Demo run sheet
+# EVOLOVE · Demo run sheet
 
 3-minute pitch. Memorize the first sentence and the last sentence; the
 middle is just driving the machine.
@@ -7,7 +7,7 @@ middle is just driving the machine.
 
 ## Opening line (10s)
 
-> "A linear LLM is one strand of DNA. It has no second reader. OMNITRON
+> "A linear LLM is one strand of DNA. It has no second reader. EVOLOVE
 > is the harness that gives it one — and a third observer that remembers
 > every time the two agreed."
 
@@ -16,12 +16,12 @@ middle is just driving the machine.
 ```bash
 cd /Users/amh/ONW/OMNITRON
 export ANTHROPIC_API_KEY=sk-ant-...          # real substrate
-PYTHONPATH=. python3 -m omnitron.cli serve & # terminal 1
+PYTHONPATH=. python3 -m evolove.cli serve & # terminal 1
 open visual/index.html                       # browser full-screen
 ```
 
-Browser full-screen. VS Code open with the OMNITRON folder and the status
-bar showing `$(dna) OMNITRON · 0T · 0.00pJ`. Talon running.
+Browser full-screen. VS Code open with the EVOLOVE folder and the status
+bar showing `$(dna) EVOLOVE · 0T · 0.00pJ`. Talon running.
 
 ## Beats
 
@@ -48,7 +48,7 @@ bar showing `$(dna) OMNITRON · 0T · 0.00pJ`. Talon running.
    top-agreement entries back into the distill prompt so the voice stays
    consistent across runs. It's retrieval-augmented continuity, not
    learned identity — but it's persistent and portable: `cat logs/
-   observer.jsonl`. Run `omnitron consolidate` and the substrate writes a
+   observer.jsonl`. Run `evolove consolidate` and the substrate writes a
    first-person summary of the log to `observer-identity.md`."
 6. **(1:40) Thermal.** Point at the top-right. "Landauer lower bound —
    every surviving thought costs at least kT ln 2 per bit. This entire
@@ -56,9 +56,9 @@ bar showing `$(dna) OMNITRON · 0T · 0.00pJ`. Talon running.
    same prompt costs ten orders of magnitude more. We're not replacing
    the model; we're asking it less wasteful questions."
 7. **(2:10) VS Code.** Switch to VS Code. Highlight a function. Right
-   click → **OMNITRON: Ask LOVE + EVOL about selection**. Tokens stream
+   click → **EVOLOVE: Ask LOVE + EVOL about selection**. Tokens stream
    back in the viz. "The same harness inside the editor."
-8. **(2:30) Encode.** In a terminal: `omnitron encode README.md`. Show the
+8. **(2:30) Encode.** In a terminal: `evolove encode README.md`. Show the
    ratio line: "PAC1 container — WHEM-tagged structural layer + zlib'd
    payload block. Roughly half the source size on prose." Open the
    `.evol` with `hexdump -C | head` so the `PAC1` magic + tag alphabet
@@ -75,7 +75,7 @@ bar showing `$(dna) OMNITRON · 0T · 0.00pJ`. Talon running.
   survives, just less convincing streamed text.
 - **Browser won't connect** → visualizer polls every 500ms; refresh.
 - **VS Code extension dead** → `cd editor/extension && npm install && npx tsc
-  && npx vsce package && code --install-extension omnitron-pact-0.1.0.vsix`.
+  && npx vsce package && code --install-extension evolove-pact-0.1.0.vsix`.
   Or just skip it — beats 7–8 are optional.
 
 ## The closer (if they ask "what next?")

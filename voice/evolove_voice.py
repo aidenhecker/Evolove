@@ -1,10 +1,10 @@
 """
-Talon voice bindings for OMNITRON.
+Talon voice bindings for EVOLOVE.
 
-Drop this file into your Talon user directory (e.g. `~/.talon/user/omnitron/`)
-next to `omnitron_voice.talon`. Talon auto-loads both.
+Drop this file into your Talon user directory (e.g. `~/.talon/user/evolove/`)
+next to `evolove_voice.talon`. Talon auto-loads both.
 
-Voice commands (three wired today; see omnitron_voice.talon):
+Voice commands (three wired today; see evolove_voice.talon):
     "align"           ->  no-op hook for refocusing the prompt box
     "speak <phrase>"  ->  fire a prompt through the alpha+beta+zeropoint run
     "snapshot"        ->  save current result + thermal state to logs/snapshot-*.json
@@ -50,15 +50,15 @@ def _get(path: str) -> dict:
 
 @mod.action_class
 class Actions:
-    def omnitron_speak(phrase: str):  # type: ignore[no-untyped-def]
+    def evolove_speak(phrase: str):  # type: ignore[no-untyped-def]
         """Send a prompt through the alpha+beta harness."""
         _post("/prompt", {"prompt": phrase})
 
-    def omnitron_align():
+    def evolove_align():
         """No-op hook; Talon scripts use this to refocus the browser prompt."""
         pass
 
-    def omnitron_snapshot():
+    def evolove_snapshot():
         """Dump the last result + current thermal state to logs/snapshot.json."""
         import time
         snap = {
@@ -67,6 +67,6 @@ class Actions:
             "result": _get("/result"),
         }
         from pathlib import Path
-        p = Path.home() / "ONW" / "OMNITRON" / "logs" / f"snapshot-{int(snap['t'])}.json"
+        p = Path.home() / "ONW" / "EVOLOVE" / "logs" / f"snapshot-{int(snap['t'])}.json"
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(snap, indent=2))

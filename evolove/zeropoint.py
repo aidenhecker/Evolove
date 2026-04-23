@@ -40,11 +40,31 @@ WORD_RE = re.compile(r"[A-Za-z][A-Za-z\-']{2,}")
 
 # Single source of truth for the a+b=0 gating threshold.
 # CLI, server, and viz all reference this.
-DEFAULT_THRESHOLD = 0.18
+DEFAULT_THRESHOLD = 0.15
+
+# High-frequency English tokens that inflate Jaccard without carrying
+# content. LOVE (chaos) and EVOL (analyst) both use them at saturation,
+# so their overlap is ~1.0 for these alone and drowns out the substantive
+# noun/verb agreement we actually care about. Hand-curated — short list
+# is better than nltk both for latency and for keeping the gate auditable.
+_STOPWORDS = frozenset("""
+about above after again against all also among and any are because been
+before being between both but can come could does doing done down during
+each either else even every few for from further had has have having her
+here hers him his how however into its itself just least less like made
+make many may might more most much must nor not now off once only onto
+other our ours out over own same she should some such than that the
+their theirs them then there these they this those through thus too very
+was way were what when where which while who whom why will with would
+you your yours
+""".split())
 
 
 def _words(text: str) -> set[str]:
-    return {w.lower() for w in WORD_RE.findall(text)}
+    return {
+        w for w in (m.lower() for m in WORD_RE.findall(text))
+        if w not in _STOPWORDS
+    }
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -64,17 +84,26 @@ class GateResult:
     scores: dict[WHEM, float]    # Jaccard per bucket
     alpha_buf: str
     beta_buf: str
+    overall: float = 0.0          # Jaccard over full buffers (bucket-free)
 
     @property
     def agreement(self) -> float:
-        # Skip buckets where at least one strand said nothing at all — they
-        # score 0.0 by the empty-set rule in _jaccard, but treating "no
-        # evidence" the same as "measured disagreement" would drag the
-        # overall agreement number down for the wrong reason.
+        # Bucket-level signal is informative but brittle — LOVE tends to write
+        # long unstructured prose and our classifier puts most of that in one
+        # bucket, starving the others even when the CONTENT genuinely overlaps
+        # with EVOL. Mix in the bucket-free overall Jaccard so the headline
+        # number reflects actual semantic overlap.
         active = [s for s in self.scores.values() if s > 0]
-        if not active:
+        per_bucket = sum(active) / len(active) if active else 0.0
+        # Weight overall Jaccard at 0.6, per-bucket mean at 0.4. If only one
+        # signal is non-zero, it carries the full weight.
+        if per_bucket == 0 and self.overall == 0:
             return 0.0
-        return sum(active) / len(active)
+        if per_bucket == 0:
+            return self.overall
+        if self.overall == 0:
+            return per_bucket
+        return 0.6 * self.overall + 0.4 * per_bucket
 
 
 class Zeropoint:
@@ -102,12 +131,30 @@ class Zeropoint:
                 kept[w] = (a_text + " | " + b_text).strip()
             else:
                 dropped[w] = (a_text + " | " + b_text).strip()
+        alpha_buf = " ".join(t for lst in self.alpha_by_whem.values() for t in lst)
+        beta_buf = " ".join(t for lst in self.beta_by_whem.values() for t in lst)
+        overall = _jaccard(_words(alpha_buf), _words(beta_buf))
+        # If overall agreement is strong but bucket-level kept is empty,
+        # the demo would see "no kept buckets" and refuse to distill. Force
+        # the highest-scoring bucket into `kept` as a fallback so the distill
+        # has material to work with.
+        if not kept and overall >= self.threshold:
+            top_w = max(scores, key=scores.get)
+            kept[top_w] = dropped.pop(
+                top_w,
+                (" ".join(self.alpha_by_whem[top_w]) + " | "
+                 + " ".join(self.beta_by_whem[top_w])).strip(),
+            )
+            if not kept[top_w].strip(" |"):
+                # bucket itself is empty; use full buffers
+                kept[top_w] = f"{alpha_buf} | {beta_buf}"
         return GateResult(
             kept=kept,
             dropped=dropped,
             scores=scores,
-            alpha_buf=" ".join(t for lst in self.alpha_by_whem.values() for t in lst),
-            beta_buf=" ".join(t for lst in self.beta_by_whem.values() for t in lst),
+            alpha_buf=alpha_buf,
+            beta_buf=beta_buf,
+            overall=overall,
         )
 
     async def distill(
@@ -148,10 +195,11 @@ class Zeropoint:
             user_parts.append(f"Your accumulated observer state:\n{identity}")
         user_parts.append(f"Surviving fragments from this run:\n{context}")
         user = "\n\n".join(user_parts)
+        # Opus 4.7 deprecated `temperature` — omit it; the distill is cold by
+        # construction (it's summarising surviving fragments, not generating).
         async with self._client.messages.stream(
             model=self.distill_model,
             max_tokens=512,
-            temperature=0.2,
             system=system,
             messages=[{"role": "user", "content": user}],
         ) as stream:

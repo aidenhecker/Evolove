@@ -40,8 +40,24 @@ except ImportError:
     AsyncAnthropic = None  # type: ignore
 
 
-DEFAULT_LOG = Path.home() / "ONW" / "OMNITRON" / "logs" / "observer.jsonl"
-DEFAULT_IDENTITY = Path.home() / "ONW" / "OMNITRON" / "logs" / "observer-identity.md"
+def _state_dir() -> Path:
+    """Where the observer persists across sessions.
+
+    Priority: `EVOLOVE_LOG_DIR` env override > XDG `$XDG_STATE_HOME/evolove`
+    > `~/.local/state/evolove` (XDG default). We don't touch the old
+    `~/ONW/EVOLOVE/logs` path — users with that history can migrate by
+    `mv ~/ONW/EVOLOVE/logs/* ~/.local/state/evolove/` or setting the env.
+    """
+    override = os.environ.get("EVOLOVE_LOG_DIR")
+    if override:
+        return Path(override).expanduser()
+    xdg = os.environ.get("XDG_STATE_HOME")
+    root = Path(xdg).expanduser() if xdg else Path.home() / ".local" / "state"
+    return root / "evolove"
+
+
+DEFAULT_LOG = _state_dir() / "observer.jsonl"
+DEFAULT_IDENTITY = _state_dir() / "observer-identity.md"
 
 # How much of the log do we inject into the next distill?
 RECENT_N = 6        # last N exchanges (recency bias)
@@ -89,11 +105,14 @@ class Observer:
 
     def __init__(
         self,
-        log_path: Path = DEFAULT_LOG,
-        identity_path: Path = DEFAULT_IDENTITY,
+        log_path: Path | None = None,
+        identity_path: Path | None = None,
     ):
-        self.log_path = log_path
-        self.identity_path = identity_path
+        # Resolve defaults at call time (not definition time) so tests that
+        # `monkeypatch.setattr(observer_mod, "DEFAULT_LOG", tmp_path)` take
+        # effect for freshly constructed observers.
+        self.log_path = log_path if log_path is not None else DEFAULT_LOG
+        self.identity_path = identity_path if identity_path is not None else DEFAULT_IDENTITY
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._entries: list[Entry] = self._read_all()
         self._next_run_id = (self._entries[-1].run_id + 1) if self._entries else 1

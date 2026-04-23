@@ -1,8 +1,27 @@
 [project]
 name = "evolove"
 version = "0.1.0"
-description = "EVOLOVE — two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, a + b = 0."
+description = "EVOLOVE — two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, α + β = 0."
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.10"
+authors = [{name = "EVOLOVE"}]
+keywords = ["llm", "claude", "harness", "anthropic", "dna", "observer"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
   "anthropic>=0.40",
   "websockets>=12.0",
@@ -15,7 +34,9 @@ dependencies = [
 ]
 
 [project.scripts]
-omnitron = "omnitron.cli:main"
+# Canonical CLI. `omnitron` kept as a back-compat alias for the old brand.
+evolove  = "evolove.cli:main"
+omnitron = "evolove.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -23,13 +44,23 @@ dev = [
   "httpx>=0.27",
 ]
 
+[project.urls]
+Homepage  = "https://github.com/evolove/evolove"
+Source    = "https://github.com/evolove/evolove"
+Issues    = "https://github.com/evolove/evolove/issues"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["omnitron*"]
+include = ["evolove*"]
+
+# Ship the static viz assets inside the wheel so `evolove serve` just works
+# after `pipx install` — no repo clone, no hunting for files.
+[tool.setuptools.package-data]
+evolove = ["visual/*.html", "visual/*.json", "visual/*.css", "visual/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

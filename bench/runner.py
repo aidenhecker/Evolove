@@ -19,11 +19,11 @@ import time
 from pathlib import Path
 
 try:
-    from omnitron.strands import LOVE, Strand, make_pair
-    from omnitron.zeropoint import Zeropoint, DEFAULT_THRESHOLD
+    from evolove.strands import LOVE, Strand, make_pair
+    from evolove.zeropoint import Zeropoint, DEFAULT_THRESHOLD
     _HARNESS_OK = True
 except Exception as e:  # pragma: no cover
-    print(f"[bench] could not import omnitron harness: {e}", file=sys.stderr)
+    print(f"[bench] could not import evolove harness: {e}", file=sys.stderr)
     _HARNESS_OK = False
 
 from bench.dataset import QUESTIONS, refusal_category

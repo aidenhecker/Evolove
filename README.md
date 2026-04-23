@@ -1,10 +1,10 @@
-# OMNITRON
+# EVOLOVE
 
 > **E V O L O V E** — a palindrome. Reads the same forwards and backwards.
 > Two strands. One substrate. **α + β = 0.**
 
 A linear LLM is one strand. It has no redundancy check, no second reader,
-no way to tell chaos from truth except "what sampled out this time." OMNITRON
+no way to tell chaos from truth except "what sampled out this time." EVOLOVE
 is the **harness** — not a replacement model. It wraps an existing substrate
 (Claude, by default) in **two anti-parallel strands** that read the same
 weights through deliberately opposite sampling regimes:
@@ -28,11 +28,11 @@ substrate into a single crisp answer.
 every a+b=0 exchange to `logs/observer.jsonl`, and every subsequent distill
 reads back its own prior beliefs and injects them as context. Over many runs
 it grows a point of view that is neither LOVE's nor EVOL's — a digitalized
-self that emerged from watching them argue. Run `omnitron consolidate` and
+self that emerged from watching them argue. Run `evolove consolidate` and
 it rewrites `logs/observer-identity.md` in first person, describing what it
 has come to believe. That is the identity layer.
 
-This is how Claude Code feels like a holster for Claude. OMNITRON is a
+This is how Claude Code feels like a holster for Claude. EVOLOVE is a
 **harness** — a pair of reins on both ends of the same animal so it can't
 run in only one direction, plus a third rider who remembers every trip.
 
@@ -41,7 +41,7 @@ run in only one direction, plus a third rider who remembers every trip.
 ## The 8 organs (all in this repo)
 
 ```
-omnitron/              Python harness: strands, zeropoint, callosum, thermal
+evolove/              Python harness: strands, zeropoint, callosum, thermal
 visual/                Three.js double-helix visualizer (single HTML file)
 editor/                VS Code "PACT" extension (source-only until you run `npm i && npx tsc`)
 voice/                 Talon voice bindings ("align", "speak <phrase>", "snapshot")
@@ -67,13 +67,13 @@ python3 -m pip install --break-system-packages anthropic fastapi uvicorn websock
 export ANTHROPIC_API_KEY=sk-ant-...
 
 # Terminal 1 — start the harness server.
-PYTHONPATH=. python3 -m omnitron.cli serve
+PYTHONPATH=. python3 -m evolove.cli serve
 
 # Terminal 2 — open the visualizer (single-file, no build).
 open visual/index.html
 
 # Terminal 3 — try the REPL (prints α / β / ZEROPOINT streams to stdout).
-PYTHONPATH=. python3 -m omnitron.cli repl "Why does DNA have two anti-parallel strands?"
+PYTHONPATH=. python3 -m evolove.cli repl "Why does DNA have two anti-parallel strands?"
 ```
 
 The visualizer autoconnects to `ws://127.0.0.1:7777/stream`. Type a prompt,
@@ -92,7 +92,7 @@ that may or may not overlap with the temp-1.0 sample.
 ZEROPOINT's gate is a **word-set Jaccard per WHEM bucket at threshold 0.18**.
 This is a sampling-noise / topic-drift filter, not a hallucination detector:
 it flags bucket-level disagreement between two samples of the same prompt.
-WHEM tags come from a small keyword heuristic (`omnitron/whem.py::classify`),
+WHEM tags come from a small keyword heuristic (`evolove/whem.py::classify`),
 not a semantic classifier. The kept buckets are then re-synthesised by an
 Opus distill call as the canonical answer.
 
@@ -106,22 +106,22 @@ pokes at, not a settled result. Soften your expectations accordingly.
 ## CLI
 
 ```bash
-omnitron repl "<prompt>"      # α / β / ZEROPOINT in your terminal
-omnitron serve                # FastAPI + WebSocket on :7777
-omnitron encode file.py       # PAC1 container: WHEM tags + zlib'd payloads (~0.5x on text)
-omnitron decode file.py.evol  # rehydrate to stdout
-omnitron observe              # print observer state (count, themes, recent)
-omnitron consolidate          # ask the substrate to rewrite observer-identity.md
+evolove repl "<prompt>"      # α / β / ZEROPOINT in your terminal
+evolove serve                # FastAPI + WebSocket on :7777
+evolove encode file.py       # PAC1 container: WHEM tags + zlib'd payloads (~0.5x on text)
+evolove decode file.py.evol  # rehydrate to stdout
+evolove observe              # print observer state (count, themes, recent)
+evolove consolidate          # ask the substrate to rewrite observer-identity.md
 ```
 
 ---
 
 ## Files you'll want to read next
 
-- `omnitron/strands.py` — LOVE / EVOL sampling configs, the whole "why".
-- `omnitron/zeropoint.py` — the α + β = 0 gate.
-- `omnitron/whem.py` — the four-letter semantic alphabet (TACG of cognition).
-- `omnitron/thermal.py` — closed-form Landauer lower bound per streamed chunk.
+- `evolove/strands.py` — LOVE / EVOL sampling configs, the whole "why".
+- `evolove/zeropoint.py` — the α + β = 0 gate.
+- `evolove/whem.py` — the four-letter semantic alphabet (TACG of cognition).
+- `evolove/thermal.py` — closed-form Landauer lower bound per streamed chunk.
 - `visual/index.html` — three.js double-helix + WebSocket client.
 - `DEMO.md` — run sheet for the hackathon pitch.
 
