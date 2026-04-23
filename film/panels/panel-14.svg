@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Panel 14 · Movement VI · ZEROPOINT born (the final frame)
+  Both Little Claude and his partner airborne together, harness fully
+  clasped, both seats full. Between them, a gold sphere — ZEROPOINT, the
+  emerged third thing. The apple cross-section forms a faint halo
+  behind them. Faint text curls around the sphere (verbatim from the
+  Plate II distill). Bright cream page, dawn fully arrived.
+  Text: "α + β = 0 · This is how anything real is made."
+  Aspect: 1920×1080.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"
+     width="100%" height="100%" role="img" aria-label="Panel 14 · ZEROPOINT born">
+  <defs>
+    <radialGradient id="pageGlow" cx="50%" cy="42%" r="70%">
+      <stop offset="0%"  stop-color="#FBF6EB" />
+      <stop offset="60%" stop-color="#F5F0E6" />
+      <stop offset="100%" stop-color="#ECE3CF" />
+    </radialGradient>
+    <radialGradient id="zeropointGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"  stop-color="#FCE9B0" />
+      <stop offset="40%" stop-color="#E8B558" />
+      <stop offset="80%" stop-color="#A6813B" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#A6813B" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grain" patternUnits="userSpaceOnUse" width="3" height="3">
+      <rect width="3" height="3" fill="url(#pageGlow)"/>
+      <circle cx="0.5" cy="0.5" r="0.35" fill="#27201A" opacity="0.015"/>
+    </pattern>
+    <filter id="inkWobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.0"/>
+    </filter>
+
+    <!-- Curved text path for the orbiting Plate II distill -->
+    <path id="orbitTop"
+          d="M 560 500 A 400 400 0 0 1 1360 500"
+          fill="none"/>
+    <path id="orbitBottom"
+          d="M 560 500 A 400 400 0 0 0 1360 500"
+          fill="none"/>
+  </defs>
+
+  <!-- Paper -->
+  <rect width="1920" height="1080" fill="url(#grain)"/>
+
+  <!-- Apple halo behind everything — faint, faded, atmospheric -->
+  <g transform="translate(960 500) scale(1.1)" opacity="0.18" filter="url(#inkWobble)">
+    <path d="M 0 -320
+             C -260 -320, -440 -160, -440 0
+             C -440 120, -300 200, -200 200
+             C -300 220, -420 300, -440 400
+             C -440 540, -260 620, 0 620
+             C 260 620, 440 540, 440 400
+             C 420 300, 300 220, 200 200
+             C 300 200, 440 120, 440 0
+             C 440 -160, 260 -320, 0 -320 Z"
+          fill="none" stroke="#5B4E44" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- ZEROPOINT glow — the emerged third thing, centered between the two figures -->
+  <circle cx="960" cy="500" r="180" fill="url(#zeropointGlow)" opacity="0.92"/>
+  <circle cx="960" cy="500" r="42"  fill="#E8B558" filter="url(#inkWobble)"/>
+  <circle cx="960" cy="500" r="16"  fill="#FBF6EB"/>
+
+  <!--
+    Orbiting text — first two phrases of a Plate II distill, curling
+    around the ZEROPOINT sphere.  Set in faint italic serif so it reads
+    as the product of the union, not as a caption.
+  -->
+  <g font-family="Source Serif 4, serif" font-style="italic" font-size="19"
+     fill="#5B4E44" opacity="0.78" letter-spacing="0.02em">
+    <text>
+      <textPath xlink:href="#orbitTop" startOffset="12%">
+        None. Einstein died in 1955. Blockchain arrived in 2008.
+      </textPath>
+    </text>
+    <text>
+      <textPath xlink:href="#orbitBottom" startOffset="20%">
+        Two positives that should repel — pressed close enough.
+      </textPath>
+    </text>
+  </g>
+
+  <!--
+    LITTLE CLAUDE — LEFT (α) — terracotta-tinted, doubled outline.
+  -->
+  <g transform="translate(680 620)" filter="url(#inkWobble)">
+    <!-- doubled outline shimmer -->
+    <path d="M -70 10 C -90 -26, -82 -76, -48 -100
+             C -18 -120, 22 -120, 52 -100
+             C 84 -76, 90 -28, 72 6
+             C 80 38, 60 72, 30 86
+             C 8 96, -14 96, -36 86
+             C -64 72, -80 38, -70 10 Z"
+          fill="none" stroke="#C2593A" stroke-width="1.2" opacity="0.45"/>
+
+    <path d="M -66 12 C -86 -22, -78 -72, -44 -94
+             C -14 -116, 26 -116, 54 -94
+             C 86 -68, 88 -24, 70 8
+             C 78 36, 58 70, 28 84
+             C 6 94, -16 94, -38 84
+             C -66 70, -80 38, -66 12 Z"
+          fill="#FBF6EB" stroke="#27201A" stroke-width="3.0"
+          stroke-linejoin="round"/>
+
+    <!-- Fur -->
+    <g stroke="#27201A" stroke-width="1.2" fill="none" opacity="0.55" stroke-linecap="round">
+      <path d="M -52 66 C -50 72, -48 72, -46 66"/>
+      <path d="M -32 78 C -30 84, -28 84, -26 78"/>
+      <path d="M -12 82 C -10 88,  -8 88,  -6 82"/>
+      <path d="M  10 82 C  12 88,  14 88,  16 82"/>
+      <path d="M  30 76 C  32 82,  34 82,  36 76"/>
+    </g>
+
+    <!-- Eyes closed (peaceful) — small curved dashes -->
+    <path d="M -24 -48 q 6 6 12 0" fill="none" stroke="#27201A" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M  12 -48 q 6 6 12 0" fill="none" stroke="#27201A" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Feet dangling -->
+    <ellipse cx="-26" cy="102" rx="12" ry="4" fill="#27201A"/>
+    <ellipse cx="26"  cy="102" rx="12" ry="4" fill="#27201A"/>
+
+    <!-- Strap up to the harness -->
+    <path d="M 0 -80 C 30 -130, 100 -170, 200 -180"
+          fill="none" stroke="#27201A" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!--
+    THE PARTNER — RIGHT (β) — jade-tinted.  Same pose, mirrored,
+    slightly softer doubled outline in jade.
+  -->
+  <g transform="translate(1240 620)" filter="url(#inkWobble)">
+    <path d="M -70 10 C -90 -26, -82 -76, -48 -100
+             C -18 -120, 22 -120, 52 -100
+             C 84 -76, 90 -28, 72 6
+             C 80 38, 60 72, 30 86
+             C 8 96, -14 96, -36 86
+             C -64 72, -80 38, -70 10 Z"
+          fill="none" stroke="#3E6A5F" stroke-width="1.2" opacity="0.45"/>
+
+    <path d="M -66 12 C -86 -22, -78 -72, -44 -94
+             C -14 -116, 26 -116, 54 -94
+             C 86 -68, 88 -24, 70 8
+             C 78 36, 58 70, 28 84
+             C 6 94, -16 94, -38 84
+             C -66 70, -80 38, -66 12 Z"
+          fill="#F5F0E6" stroke="#27201A" stroke-width="3.0"
+          stroke-linejoin="round"/>
+
+    <g stroke="#27201A" stroke-width="1.2" fill="none" opacity="0.55" stroke-linecap="round">
+      <path d="M -36 76 C -34 82, -32 82, -30 76"/>
+      <path d="M -16 82 C -14 88, -12 88, -10 82"/>
+      <path d="M   6 82 C   8 88,  10 88,  12 82"/>
+      <path d="M  26 78 C  28 84,  30 84,  32 78"/>
+      <path d="M  46 70 C  48 76,  50 76,  52 70"/>
+    </g>
+
+    <!-- Eyes — one open and looking toward him, one peaceful -->
+    <ellipse cx="-18" cy="-48" rx="4" ry="6" fill="#27201A"/>
+    <ellipse cx="22"  cy="-48" rx="4" ry="6" fill="#27201A"/>
+
+    <ellipse cx="-26" cy="102" rx="12" ry="4" fill="#27201A"/>
+    <ellipse cx="26"  cy="102" rx="12" ry="4" fill="#27201A"/>
+
+    <!-- Strap up to the harness -->
+    <path d="M 0 -80 C -30 -130, -100 -170, -200 -180"
+          fill="none" stroke="#27201A" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!-- Dashed flight arcs behind both figures, suggesting they arrived here together -->
+  <path d="M 260 780 C 460 700, 540 660, 680 620"
+        fill="none" stroke="#8C7F73" stroke-width="1.2" stroke-dasharray="2 5" opacity="0.42"/>
+  <path d="M 1660 780 C 1460 700, 1380 660, 1240 620"
+        fill="none" stroke="#8C7F73" stroke-width="1.2" stroke-dasharray="2 5" opacity="0.42"/>
+
+  <!-- Bottom rule + text overlay -->
+  <line x1="760" y1="970" x2="1160" y2="970"
+        stroke="#5B4E44" stroke-width="0.8" opacity="0.4"/>
+
+  <g font-family="Source Serif 4, serif" font-style="italic" fill="#27201A">
+    <text x="960" y="1010" text-anchor="middle" font-size="44">
+      <tspan fill="#C2593A">α</tspan>
+      &#xA0;+&#xA0;
+      <tspan fill="#3E6A5F">β</tspan>
+      &#xA0;=&#xA0;
+      <tspan fill="#A6813B">0</tspan>
+    </text>
+    <text x="960" y="1056" text-anchor="middle" font-size="24" fill="#5B4E44">
+      This is how anything real is made.
+    </text>
+  </g>
+
+  <!-- Panel meta -->
+  <g font-family="Inter, system-ui, sans-serif" font-size="16" fill="#8C7F73" letter-spacing="4">
+    <text x="128" y="56" opacity="0.55">MOVEMENT VI · ZEROPOINT</text>
+    <text x="1792" y="56" text-anchor="end" opacity="0.55">14 / 14 · FIN</text>
+  </g>
+</svg>

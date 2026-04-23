@@ -141,6 +141,17 @@ class Observer:
                     continue
         return out
 
+    @property
+    def next_run_id(self) -> int:
+        """The id that will be assigned to the NEXT record() call.
+
+        Lets callers (server._run) stamp the id on a Chromosome before
+        the observer has committed the entry, so the chromosome doesn't
+        need to be constructed twice or mutated via dataclasses.replace.
+        The id is not consumed by reading — it advances on record().
+        """
+        return self._next_run_id
+
     def record(
         self,
         prompt: str,
@@ -208,19 +219,32 @@ class Observer:
         Produce the block of text injected into the next distill call.
 
         Shape:
-            OBSERVER: I have witnessed N prior exchanges.
-            Recurring themes: ...
-            Last high-agreement beliefs:
-              - [run 42, agreement 0.81] <prompt> -> <distilled>
+            OBSERVER STATE: N prior a+b=0 exchanges witnessed.
+            Recurring themes: word(count), word(count), ...
+            Dominant anatomy: TACG×count, T.C.×count, ...    ← TACG histogram
+            Crystallized beliefs so far:
+              - [run N | agreement X] Q: ... -> ...
               ...
-            Most recent:
-              - [run 47] ...
+
+        The `Dominant anatomy:` line is what lets the next ZEROPOINT
+        distill hear its own body. Word history says *what* this
+        observer has been thinking about; shape history says *how* its
+        thoughts have been surviving the gate.
         """
         if not self._entries:
             return ""
 
         themes = self.themes()[:8]
         theme_line = ", ".join(f"{w}({c})" for w, c in themes) if themes else "(none yet)"
+
+        # Anatomy histogram — which TACG shapes this observer has seen
+        # come out of the gate most often. Speaks what the shape field on
+        # disk already records, so the next distill hears its own body.
+        shapes = self.shape_frequency()[:4]
+        if shapes:
+            shape_line = ", ".join(f"{sig}×{n}" for sig, n in shapes)
+        else:
+            shape_line = "(no anatomy recorded yet)"
 
         top = self.top(TOP_N)
         recent = self.tail(RECENT_N)
@@ -236,6 +260,7 @@ class Observer:
         lines = [
             f"OBSERVER STATE: {self.count} prior a+b=0 exchanges witnessed.",
             f"Recurring themes: {theme_line}",
+            f"Dominant anatomy: {shape_line}",
             "",
             "Crystallized beliefs so far:",
         ]

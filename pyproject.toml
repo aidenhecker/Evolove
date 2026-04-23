@@ -38,6 +38,12 @@ dependencies = [
 evolove  = "evolove.cli:main"
 omnitron = "evolove.cli:main"
 
+# Plugin seam — V2 packages register a better CodonEncoder here and it
+# takes over automatically. See evolove/codon.py and docs/EVOLUTION.md.
+# V1 ships with a keyword encoder; leave this section unchanged.
+[project.entry-points."evolove.codon_encoder"]
+# (intentionally empty — V1 default wins unless a V2 package is installed)
+
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",

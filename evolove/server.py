@@ -190,10 +190,10 @@ async def _run(prompt: str, threshold: float) -> None:
         # Final thermal reading for this run.
         await emit_thermal()
 
-        # Freeze the run as a Chromosome first — it owns the canonical
-        # TACG shape computation (Centromere.shape). Observer then records
-        # using that shape so disk history is anatomy-queryable.
-        import dataclasses as _dc
+        # Freeze the run as a Chromosome. We ask the observer for its
+        # upcoming run_id first so the Chromosome is built exactly once,
+        # with the real id baked in, and the observer records against
+        # the canonical shape it produced.
         distilled_text = "".join(distilled_chunks)
         t_end = time.time()
         chromo = Chromosome.from_run(
@@ -207,7 +207,7 @@ async def _run(prompt: str, threshold: float) -> None:
             distilled=distilled_text,
             t_start=t_start,
             t_end=t_end,
-            run_id=0,  # placeholder — observer assigns the real id below
+            run_id=observer.next_run_id,
             thermal_pj=thermal.joules() * 1e12,
         )
         entry = observer.record(
@@ -218,7 +218,8 @@ async def _run(prompt: str, threshold: float) -> None:
             distilled=distilled_text,
             shape=chromo.shape,
         )
-        chromo = _dc.replace(chromo, run_id=entry.run_id)
+        assert entry.run_id == chromo.run_id, \
+            "observer.next_run_id drift — another thread recorded in between"
         _state["last_chromosome"] = chromo
         _state["last_result"]["distill"] = distilled_text
         _state["last_result"]["thermal_pj"] = thermal.joules() * 1e12

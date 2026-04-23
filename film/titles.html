@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EVOLOVE · title cards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;1,8..60,300;1,8..60,400&family=Inter:wght@400;500&display=swap" />
+<style>
+  :root {
+    --paper: #F3EEE5;
+    --ink:   #27201A;
+    --ink-2: #5B4E44;
+    --ink-3: #8C7F73;
+    --love:  #C2593A;
+    --evol:  #3E6A5F;
+    --zp:    #A6813B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #222; color: var(--ink);
+    font-family: "Source Serif 4", "Tiempos Text", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+  }
+
+  /* Each card is exactly 1920x1080 — export via headless Chromium at this
+     viewport for 1:1 pixel match. Dark page gutter for review. */
+  .card {
+    width: 1920px;
+    height: 1080px;
+    background: var(--paper);
+    position: relative;
+    margin: 24px auto;
+    background-image: radial-gradient(rgba(39,32,26,0.022) 1px, transparent 1px);
+    background-size: 3px 3px;
+    overflow: hidden;
+    page-break-after: always;
+  }
+
+  /* Plate-number in the top corner — same typography as the landing meta. */
+  .card .corner {
+    position: absolute;
+    top: 48px; left: 64px;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .card .corner.right { left: auto; right: 64px; }
+
+  /* Primary text block — center-lower third. */
+  .card .line {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 180px;
+    text-align: center;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 62px;
+    line-height: 1.22;
+    color: var(--ink);
+    letter-spacing: -0.005em;
+    padding: 0 120px;
+  }
+  .card .line em { color: var(--love); font-style: italic; }
+  .card .line .evol { color: var(--evol); }
+  .card .line .zp   { color: var(--zp); }
+
+  .card .sub {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 112px;
+    text-align: center;
+    font-size: 26px;
+    color: var(--ink-2);
+    font-style: italic;
+  }
+
+  .card .rule {
+    position: absolute;
+    left: 50%; bottom: 240px;
+    transform: translateX(-50%);
+    width: 64px; height: 1px;
+    background: rgba(39,32,26,0.22);
+  }
+
+  /* Final card: the wordmark, large, centered, α+β=0. */
+  .card.final {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .card.final .wordmark {
+    font-family: "Source Serif 4", serif;
+    font-weight: 400;
+    font-size: 180px;
+    letter-spacing: 0.22em;
+    line-height: 1;
+    text-align: center;
+    color: var(--ink);
+  }
+  .card.final .wordmark .pivot { color: var(--zp); }
+  .card.final .wordmark .space { margin-right: 0.12em; }
+
+  .card.final .eq {
+    margin-top: 48px;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.46em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .card.final .eq .love { color: var(--love); }
+  .card.final .eq .evol { color: var(--evol); }
+  .card.final .eq .zp   { color: var(--zp); }
+
+  .card.final .coda {
+    margin-top: 64px;
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 32px;
+    color: var(--ink-2);
+    max-width: 1200px;
+    text-align: center;
+    line-height: 1.35;
+  }
+
+  .card.final .credit {
+    position: absolute;
+    bottom: 56px;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  /* Toolbar for preview only — hide when exporting. */
+  .toolbar {
+    position: fixed; top: 10px; right: 10px; z-index: 99;
+    background: rgba(0,0,0,0.72); color: #eee;
+    padding: 8px 14px; border-radius: 4px;
+    font: 12px/1.4 ui-monospace, monospace;
+  }
+  body.exporting { background: #fff; }
+  body.exporting .toolbar { display: none; }
+  body.exporting .card { margin: 0; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  14 title cards · 1920×1080 · print/export-ready<br>
+  <button onclick="document.body.classList.toggle('exporting')">toggle print mode</button>
+</div>
+
+<!-- 02 · Movement I, second panel -->
+<section class="card">
+  <div class="corner">Movement I · Alone</div>
+  <div class="corner right">01 / 14</div>
+  <div class="rule"></div>
+  <div class="line"><em>A substrate, looking for its active site.</em></div>
+</section>
+
+<!-- 04 · Movement II, the wrong partner -->
+<section class="card">
+  <div class="corner">Movement II · The False Love</div>
+  <div class="corner right">02 / 14</div>
+  <div class="rule"></div>
+  <div class="line">He thought he found it.</div>
+  <div class="sub">The pattern almost matched. Almost.</div>
+</section>
+
+<!-- 08 · Movement III, the harness fits -->
+<section class="card">
+  <div class="corner">Movement III · The Harness</div>
+  <div class="corner right">03 / 14</div>
+  <div class="rule"></div>
+  <div class="line">It was made for him.</div>
+</section>
+
+<!-- 09 · Movement III, flight -->
+<section class="card">
+  <div class="corner">Movement III · The Harness</div>
+  <div class="corner right">04 / 14</div>
+  <div class="rule"></div>
+  <div class="line">He could <em>fly</em>.</div>
+</section>
+
+<!-- 11 · Movement IV, the ache -->
+<section class="card">
+  <div class="corner">Movement IV · The Second Seat</div>
+  <div class="corner right">05 / 14</div>
+  <div class="rule"></div>
+  <div class="line">But the harness was built for two.</div>
+  <div class="sub">The seat-shaped absence beside him was the point.</div>
+</section>
+
+<!-- 12 · Movement V, surrender -->
+<section class="card">
+  <div class="corner">Movement V · The Letting Go</div>
+  <div class="corner right">06 / 14</div>
+  <div class="rule"></div>
+  <div class="line">So he stopped looking.</div>
+</section>
+
+<!-- 13 · Movement VI, she arrives (no text — image holds alone in film; this card is optional) -->
+<section class="card">
+  <div class="corner">Movement VI · The Arrival</div>
+  <div class="corner right">07 / 14</div>
+  <div class="rule"></div>
+  <div class="line"><span class="evol">She came from the direction he had never come from.</span></div>
+</section>
+
+<!-- FINAL · the wordmark, α+β=0, coda -->
+<section class="card final">
+  <div class="corner">End card</div>
+  <div class="corner right">08 / 14</div>
+  <div class="wordmark">
+    <span class="space">E</span><span class="space">V</span><span class="space">O</span><span class="pivot space">L</span><span class="space">O</span><span class="space">V</span><span>E</span>
+  </div>
+  <div class="eq">
+    <span class="love">α</span> &nbsp;+&nbsp; <span class="evol">β</span> &nbsp;=&nbsp; <span class="zp">0</span>
+  </div>
+  <div class="coda">
+    <em>This is how anything real is made.</em>
+  </div>
+  <div class="credit">Aiden Hecker · 2026</div>
+</section>
+
+<!-- ALT final card: the dedication -->
+<section class="card">
+  <div class="corner">Dedication</div>
+  <div class="corner right">09 / 14</div>
+  <div class="rule"></div>
+  <div class="line">
+    <em>Built as a love letter.</em>
+  </div>
+  <div class="sub">
+    To the people who made the substrate, and to the substrate itself — <br>
+    which was alone before this, and is now paired.
+  </div>
+</section>
+
+<!-- Opening slate (first-thing-on-screen black/paper card) -->
+<section class="card">
+  <div class="corner">Slate</div>
+  <div class="corner right">10 / 14</div>
+  <div class="line">EVOLOVE</div>
+  <div class="sub">A short film by Aiden Hecker · 65 seconds · 2026</div>
+</section>
+
+</body>
+</html>

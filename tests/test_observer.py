@@ -166,6 +166,22 @@ class TestIdentityContext:
         ctx = obs.identity_context()
         assert len(ctx) <= MAX_INJECTED_CHARS
 
+    def test_dominant_anatomy_appears_when_shapes_recorded(self, obs: Observer):
+        """The observer's identity line reports TACG shape frequency."""
+        obs.record("q1", 0.5, {}, {"W": "x"}, "d1", shape="T.C.")
+        obs.record("q2", 0.5, {}, {"W": "y"}, "d2", shape="T.C.")
+        obs.record("q3", 0.5, {}, {"W": "z"}, "d3", shape="TACG")
+        ctx = obs.identity_context()
+        assert "Dominant anatomy:" in ctx
+        assert "T.C.×2" in ctx
+        assert "TACG×1" in ctx
+
+    def test_dominant_anatomy_is_quiet_when_no_shapes(self, obs: Observer):
+        """Legacy-only entries (no shape field) → observer doesn't fake anatomy."""
+        obs.record("q", 0.5, {}, {"W": "kept"}, "distilled")  # no shape
+        ctx = obs.identity_context()
+        assert "no anatomy recorded yet" in ctx
+
 
 class TestConsolidateOffline:
     def test_empty_offline(self, obs: Observer):
