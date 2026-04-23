@@ -11,32 +11,37 @@ from omnitron.server import MAX_PROMPT_CHARS, PromptIn, _state, app
 
 
 class TestPromptInValidation:
-    def test_happy_path(self):
-        p = PromptIn(prompt="hello")
-        assert p.prompt == "hello"
+    def test_happy_path_canonical_field(self):
+        p = PromptIn(text="hello")
+        assert p.text == "hello"
         assert p.threshold == 0.18
+
+    def test_happy_path_legacy_alias(self):
+        # "prompt" is the Pydantic alias kept for older clients.
+        p = PromptIn(prompt="hello")
+        assert p.text == "hello"
 
     def test_empty_rejected(self):
         with pytest.raises(ValidationError):
-            PromptIn(prompt="")
+            PromptIn(text="")
 
     def test_oversize_rejected(self):
         with pytest.raises(ValidationError):
-            PromptIn(prompt="x" * (MAX_PROMPT_CHARS + 1))
+            PromptIn(text="x" * (MAX_PROMPT_CHARS + 1))
 
     def test_boundary_accepted(self):
-        p = PromptIn(prompt="x" * MAX_PROMPT_CHARS)
-        assert len(p.prompt) == MAX_PROMPT_CHARS
+        p = PromptIn(text="x" * MAX_PROMPT_CHARS)
+        assert len(p.text) == MAX_PROMPT_CHARS
 
     def test_threshold_out_of_range(self):
         with pytest.raises(ValidationError):
-            PromptIn(prompt="ok", threshold=1.5)
+            PromptIn(text="ok", threshold=1.5)
         with pytest.raises(ValidationError):
-            PromptIn(prompt="ok", threshold=-0.1)
+            PromptIn(text="ok", threshold=-0.1)
 
     def test_threshold_boundary(self):
-        assert PromptIn(prompt="ok", threshold=0.0).threshold == 0.0
-        assert PromptIn(prompt="ok", threshold=1.0).threshold == 1.0
+        assert PromptIn(text="ok", threshold=0.0).threshold == 0.0
+        assert PromptIn(text="ok", threshold=1.0).threshold == 1.0
 
 
 @pytest.fixture(autouse=True)
@@ -84,6 +89,18 @@ class TestRootEndpoints:
                 assert "landauer_limit_j_per_bit" in data
         asyncio.run(go())
 
+    def test_observe_primary_and_legacy_return_same(self):
+        """Both /observe (primary) and /observer (legacy alias) work."""
+        async def go():
+            async with await _client() as c:
+                primary = await c.get("/observe")
+                legacy = await c.get("/observer")
+                assert primary.status_code == 200
+                assert legacy.status_code == 200
+                # Same keys present in both
+                assert set(primary.json().keys()) == set(legacy.json().keys())
+        asyncio.run(go())
+
 
 class TestPromptEndpoint:
     def test_busy_returns_409(self):
@@ -91,7 +108,7 @@ class TestPromptEndpoint:
 
         async def go():
             async with await _client() as c:
-                r = await c.post("/prompt", json={"prompt": "x"})
+                r = await c.post("/prompt", json={"text": "x"})
                 assert r.status_code == 409
                 assert r.json()["detail"] == "busy"
         asyncio.run(go())
@@ -99,8 +116,17 @@ class TestPromptEndpoint:
     def test_invalid_prompt_returns_422(self):
         async def go():
             async with await _client() as c:
-                r = await c.post("/prompt", json={"prompt": ""})
+                r = await c.post("/prompt", json={"text": ""})
                 assert r.status_code == 422
+        asyncio.run(go())
+
+    def test_accepts_legacy_prompt_alias_in_json(self):
+        """JSON body using {"prompt": ...} still works."""
+        async def go():
+            async with await _client() as c:
+                r = await c.post("/prompt", json={"prompt": "hi"})
+                assert r.status_code == 200
+                await asyncio.sleep(3.0)  # drain
         asyncio.run(go())
 
 
@@ -109,7 +135,7 @@ class TestTOCTOU:
         """N concurrent POST /prompt must produce exactly 1 200 + (N-1) 409."""
         async def go():
             async with await _client() as c:
-                tasks = [c.post("/prompt", json={"prompt": f"q{i}"}) for i in range(6)]
+                tasks = [c.post("/prompt", json={"text": f"q{i}"}) for i in range(6)]
                 results = await asyncio.gather(*tasks)
                 codes = [r.status_code for r in results]
                 oks = codes.count(200)

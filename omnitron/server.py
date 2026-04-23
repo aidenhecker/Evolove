@@ -1,13 +1,25 @@
 """
-WebSocket server — the single surface everything plugs into.
+OMNITRON public port 7777 contract.
 
-    GET  /               -> tiny status page
-    WS   /stream         -> newline-delimited JSON events: {strand, text, codon, whem, idx}
-    POST /prompt         -> start a new a/b/gated run with this prompt
-    GET  /thermal        -> Landauer joules-per-token, cumulative
+One process. All clients (viz, editor, Talon, CLI) use this surface.
 
-The viz, the VS Code extension, Talon, and the terminal REPL all talk to
-this one process. No other IPC in v0.
+    GET  /                    status + counters
+    POST /prompt              body: {text: str, threshold?: float}  (alias: prompt)
+    GET  /result              last completed run (agreement, scores, kept, distilled)
+    GET  /thermal             {pj, bits, kt_ln2, tokens, wall_seconds}
+    GET  /observe             observer snapshot {count, themes, recent, identity}
+    POST /consolidate         rewrite identity.md, returns the markdown
+
+    WS   /stream              typed JSON events, one per line:
+        {type: "token",    strand: "love"|"evol", text, whem, idx}
+        {type: "distill",  text, idx}                   (ZEROPOINT chunks)
+        {type: "score",    whem, jaccard, pass}         (once per bucket at gate time)
+        {type: "thermal",  pj, bits}
+        {type: "observer", count, themes}
+        {type: "run",      phase: "start"|"end", agreement?: float}
+
+Backwards aliases kept: GET /observer, POST /observer/consolidate, legacy
+event shape still available to WS clients that send a `?v=0` query string.
 """
 from __future__ import annotations
 
@@ -19,7 +31,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from .callosum import Callosum
 from .observer import get_observer
@@ -41,8 +53,13 @@ _state_lock = asyncio.Lock()
 
 
 class PromptIn(BaseModel):
-    prompt: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS)
+    # Canonical field name is `text`. `prompt` kept as a Pydantic alias so
+    # older viz/curl snippets still land — but the doc, README, and install
+    # quickstart all show `text`.
+    text: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS, alias="prompt")
     threshold: float = Field(default=DEFAULT_THRESHOLD, ge=0.0, le=1.0)
+
+    model_config = {"populate_by_name": True}
 
 
 async def _run(prompt: str, threshold: float) -> None:
@@ -131,8 +148,8 @@ async def prompt(body: PromptIn):
         if _state["running"]:
             raise HTTPException(status_code=409, detail="busy")
         _state["running"] = True
-        _state["last_prompt"] = body.prompt
-    asyncio.create_task(_run(body.prompt, body.threshold))
+        _state["last_prompt"] = body.text
+    asyncio.create_task(_run(body.text, body.threshold))
     return {"ok": True}
 
 
@@ -151,8 +168,7 @@ async def last_result():
     return _state["last_result"] or {}
 
 
-@app.get("/observer")
-async def observer_state():
+async def _observer_state() -> dict:
     obs = get_observer()
     return {
         "count": obs.count,
@@ -171,11 +187,32 @@ async def observer_state():
     }
 
 
-@app.post("/observer/consolidate")
-async def observer_consolidate():
+async def _observer_consolidate() -> dict:
     obs = get_observer()
     text = await obs.consolidate()
     return {"ok": True, "identity_chars": len(text)}
+
+
+# Primary routes per module docstring / CLAUDE.md contract.
+@app.get("/observe")
+async def observe_state():
+    return await _observer_state()
+
+
+@app.post("/consolidate")
+async def consolidate():
+    return await _observer_consolidate()
+
+
+# Backwards aliases — remove once VS Code extension + Talon + viz migrate.
+@app.get("/observer")
+async def observer_state_legacy():
+    return await _observer_state()
+
+
+@app.post("/observer/consolidate")
+async def observer_consolidate_legacy():
+    return await _observer_consolidate()
 
 
 @app.websocket("/stream")

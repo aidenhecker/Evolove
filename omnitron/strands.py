@@ -52,7 +52,9 @@ LOVE = StrandConfig(
     temperature=1.0,
     top_p=1.0,
     top_k=500,
-    model="claude-sonnet-4-6",
+    # NOTE: sonnet-4-6 has a known cache-miss bug (cache_creation stays 0);
+    # 4-5-20250929 caches correctly and runs ~10x cheaper on the hot path.
+    model="claude-sonnet-4-5-20250929",
 )
 
 EVOL = StrandConfig(
@@ -61,7 +63,9 @@ EVOL = StrandConfig(
     temperature=0.15,
     top_p=0.7,
     top_k=40,
-    model="claude-sonnet-4-6",
+    # NOTE: sonnet-4-6 has a known cache-miss bug (cache_creation stays 0);
+    # 4-5-20250929 caches correctly and runs ~10x cheaper on the hot path.
+    model="claude-sonnet-4-5-20250929",
 )
 
 
