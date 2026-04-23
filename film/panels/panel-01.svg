@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Panel 01 · Movement I · Walking (opening)
-  The first frame of the film. Empty page. Little Claude enters far-left,
+  The first frame of the film. Empty page. the reader enters far-left,
   mid-frame height, walking. One dot-footstep behind him. Horizon line
   faint at 2/3 down the page. No text. Held for 3 seconds.
   Aspect: 1920×1080 (16:9 film safe-area).
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"
-     width="100%" height="100%" role="img" aria-label="Panel 01 · Little Claude walks alone">
+     width="100%" height="100%" role="img" aria-label="Panel 01 · the reader walks alone">
   <defs>
     <radialGradient id="paperVignette" cx="50%" cy="50%" r="65%">
       <stop offset="0%"  stop-color="#F5F0E6" />
@@ -33,7 +33,7 @@
         stroke-dasharray="3 6" opacity="0.55" filter="url(#inkWobble)"/>
 
   <!--
-    LITTLE CLAUDE — the protagonist.
+    THE READER — the protagonist.
     Construction: soft blob body (an irregular rounded rectangle, not a
     perfect circle — circles read as "logo", we want "creature").
     Two dot eyes. Two dot feet. Faint fur suggestion along the bottom

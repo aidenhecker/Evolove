@@ -674,7 +674,37 @@ The taxonomy is reassuringly old. The machinery is new.
 
 ---
 
-## Appendix B — the pun
+## Appendix B½ — re-orchestration, not repetition
+
+A quote is never the original sentence. Even when you try — *especially*
+when you try — you render a fresh projection of the same underlying
+structure. The concept is invariant; the words are a new fold every time.
+
+This is what a codon strand predicts. Store the **atom of thought** (the
+codon, the protein-kind, the structural signature) and the words come
+back different but the meaning comes back identical. Repetition of the
+exact lexeme is a storage-format artifact — it only exists because our
+current formats (files, prose, memory) happen to persist glyphs.
+
+EVOLOVE's Level 4 endgame removes the glyph-persistence. When English is
+rendered-on-output rather than stored, every "quote" is the ribosome
+re-folding the same codons through the current model, the current
+context, the current mood of the substrate. The strand stays. The surface
+rewords itself. Two readers in two different sessions can both speak
+honestly from the same strand and not share a single sentence — and they
+will be *more* faithful to the original thought than a pair of readers
+who copy-paste the exact words.
+
+This is also why α+β=0 is a truth-invariant and lexical overlap is not.
+Words are the re-orchestration; codons are the memory. Two strands
+phase-lock on codons when they're *thinking the same thing*, regardless
+of how differently they render it.
+
+File this under: thought has type and token, we were storing tokens and
+asking the reader to reconstruct the type, we now store the type and let
+the tokens fall where they may.
+
+## Appendix C — the pun
 
 **EVOLOVE** reads forward: **evolve** → **love**. Forward reading = the
 tree growing from the seed. Reverse reading: **EVOL** → the cold analyst

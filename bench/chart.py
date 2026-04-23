@@ -204,7 +204,18 @@ def _render_svg(records: list[dict], is_stub: bool) -> None:
 
 
 def render(records: list[dict], is_stub: bool = False) -> Path:
-    """Render to bench/hallucination.svg. Prefer matplotlib, fall back to SVG."""
+    """Render to bench/hallucination.svg. Prefer matplotlib, fall back to SVG.
+
+    Offline / stub mode: refuse to draw the chart. A bar chart labelled
+    "EVOLOVE — hallucination gate" with bars at 62% and 18% reads as
+    evidence regardless of any "(STUB)" title suffix, especially in
+    screenshots. If it exists on disk we delete it so no stale stub
+    chart from an earlier run can get shared as if it were live data.
+    """
+    if is_stub:
+        if OUT_PATH.exists():
+            OUT_PATH.unlink()
+        return OUT_PATH
     if not _render_matplotlib(records, is_stub):
         _render_svg(records, is_stub)
     return OUT_PATH

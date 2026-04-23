@@ -1,0 +1,55 @@
+EVOLOVE
+Copyright (c) 2026 EVOLOVE
+
+This is the **V1 open release** of EVOLOVE, licensed under MIT (see LICENSE).
+
+Scope of V1 (this repository):
+    - Phase-agreement gate (α + β = 0 on the WHEM compass)
+    - PAC1 wire format (zlib-compressed, WHEM-tagged)
+    - Observer (persistent identity via append-only JSONL)
+    - CLI: serve / repl / encode / decode / observe / consolidate
+    - 3D visualizer + phase compass SVG
+    - VS Code extension skeleton, Talon voice bindings, install script
+    - CodonEncoder plugin seam (evolove/codon.py)
+
+Scope of V2+ (separate, proprietary):
+    - Codon-level encoding (Level 2 of docs/EVOLUTION.md)
+    - Protein folding and cross-model strand portability (Level 3-4)
+    - Trained codon classifier (`evolove-pro` extension package)
+    - Hosted/cloud observer persistence and team identity pooling
+    - Commercial support, enterprise integrations, private benchmarks
+
+V1 is deliberately self-sufficient — nothing here is crippleware. The
+CodonEncoder plugin seam exists so V2 can extend V1 cleanly, not because
+V1 is incomplete. You can fork this repo, ship a product, and never
+touch V2. That's the point of MIT.
+
+EVOLOVE™ is a common-law trademark of the copyright holder. You may fork
+the code and ship derivatives under other names. You may not use the
+EVOLOVE name to market your fork or imply endorsement.
+
+MISSION — see MISSION.md for the data-center waste / charity commitment.
+
+THIRD-PARTY COMPONENTS
+
+This distribution vendors / depends on the following open-source packages,
+each under its own license:
+    - anthropic-sdk-python       MIT
+    - fastapi, starlette         MIT
+    - uvicorn                    BSD-3-Clause
+    - pydantic                   MIT
+    - websockets                 BSD-3-Clause
+    - psutil                     BSD-3-Clause
+    - rich                       MIT
+    - numpy                      BSD-3-Clause
+    - three.js (viz)             MIT (loaded via CDN at runtime)
+    - Space Grotesk (font)       Open Font License (loaded via CDN)
+
+Upstream research projects mirrored under `*/source/` in this repo are
+**reference only** and retain their original licenses — see each
+directory for details. They are not part of the build graph.
+
+No API keys or model weights are shipped with EVOLOVE. The harness runs
+offline with a deterministic stub; live inference requires the user to
+set ANTHROPIC_API_KEY (or point at another substrate) in their own env.
+EVOLOVE never phones home.

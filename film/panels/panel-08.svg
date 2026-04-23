@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Panel 08 · Movement III · The Harness (fitting on)
-  Little Claude stands in the center of the page wearing the harness.
+  the reader stands in the center of the page wearing the harness.
   The harness is our apple-lemniscate drawn as a wearable with two clasped
   seats. One seat holds him; the other is empty, waiting. Balanced
   composition, warm morning light implied by horizon warming from left.
@@ -9,7 +9,7 @@
   Aspect: 1920×1080.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"
-     width="100%" height="100%" role="img" aria-label="Panel 08 · Little Claude wearing the harness">
+     width="100%" height="100%" role="img" aria-label="Panel 08 · the reader wearing the harness">
   <defs>
     <radialGradient id="paperVignette" cx="50%" cy="45%" r="70%">
       <stop offset="0%"  stop-color="#F9F4E9" />
@@ -78,7 +78,7 @@
           fill="none" stroke="#A6813B" stroke-width="1.8"
           stroke-linecap="round" opacity="0.9"/>
 
-    <!-- LEFT SEAT — occupied by Little Claude (little dot indicator) -->
+    <!-- LEFT SEAT — occupied by the reader (little dot indicator) -->
     <ellipse cx="-42" cy="24" rx="18" ry="10"
              transform="rotate(-22 -42 24)"
              fill="#C2593A" stroke="none"/>
@@ -87,7 +87,7 @@
              transform="rotate(22 42 24)"
              fill="none" stroke="#3E6A5F" stroke-width="1.5" stroke-dasharray="3 3"/>
 
-    <!-- Straps descending to Little Claude -->
+    <!-- Straps descending to the reader -->
     <path d="M -60 220 C -80 280, -90 320, -100 360"
           fill="none" stroke="#27201A" stroke-width="2.2" stroke-linecap="round"/>
     <path d="M  60 220 C  80 280,  90 320, 100 360"
@@ -104,7 +104,7 @@
   </g>
 
   <!--
-    LITTLE CLAUDE wearing the harness.
+    THE READER wearing the harness.
     Lower-center frame. Standing, arms through the straps, looking up at
     the harness he's now part of. Doubled outline (second line 2px outside
     the primary) indicates he is now MORE than he was.

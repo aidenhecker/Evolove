@@ -17,6 +17,10 @@ node_modules/
 logs/
 *.evol
 
+# --- benchmark outputs: live-only, per-machine, never committed ---
+bench/results.jsonl
+bench/hallucination.svg
+
 # --- editor / OS ---
 .DS_Store
 ._*

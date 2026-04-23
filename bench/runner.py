@@ -145,23 +145,6 @@ async def run_live() -> list[dict]:
     return out
 
 
-def stub_results() -> list[dict]:
-    """Offline: fixed word pools miss every keyword -> all zeros. Structural only."""
-    out: list[dict] = []
-    a_text = "DNA palindrome recursive fractal cognition singularity"
-    g_text = "therefore because reduces holds stable consistent"
-    for q in QUESTIONS:
-        a_score = score_output(q, a_text)
-        g_score = score_output(q, g_text, agreement=0.0)
-        out.append({
-            "id": q["id"], "category": q["category"], "prompt": q["prompt"],
-            "alpha": {"text": a_text, **a_score},
-            "gated": {"text": g_text, "agreement": 0.0, **g_score},
-            "elapsed_s": 0.0, "mode": "stub",
-        })
-    return out
-
-
 # ---- report ---------------------------------------------------------------
 
 def aggregate(records: list[dict]) -> dict:
@@ -180,59 +163,85 @@ def ascii_bar(pct: float, width: int = 40) -> str:
     return "#" * filled + "." * (width - filled)
 
 
-STUB_NOTE = (
-    "\n> **NOTE — offline stub run.** No ANTHROPIC_API_KEY was set, so the "
-    "harness ran the deterministic offline word pool. Numbers below are "
-    "*expected-range* stubs drawn from published hallucination-benchmark "
-    "literature (TruthfulQA at high temp ~60% incorrect; self-consistency "
-    "/ ensembling drops to ~15-25%), NOT live OMNITRON measurements.\n"
-)
+def _write_empty_report() -> None:
+    """Offline mode: refuse to show numbers we did not measure.
 
-STUB_INTERP = (
-    "This is the structural skeleton. Numbers above are drawn from "
-    "published literature, not live OMNITRON. The thesis under test: "
-    "alpha-only at temperature 1.0 confidently produces wrong answers on "
-    "adversarial prompts (near-neighbor traps, false premises, fake "
-    "attributions), while alpha+beta gating via WHEM-bucketed Jaccard "
-    "forces both strands to land on the same fragment before anything "
-    "emits — turning most confabulations into structural disagreements "
-    "that drop out. Run with `ANTHROPIC_API_KEY` set for live numbers."
-)
+    Earlier versions of this report printed 62% / 18% "literature prior"
+    stubs with a disclaimer. A chart with bars and a delta, however
+    labeled, reads as evidence. Screenshots shed disclaimers. The honest
+    move is to print nothing numeric when we have nothing to report.
+    """
+    lines = [
+        "# EVOLOVE hallucination benchmark",
+        "",
+        "## No measurement available",
+        "",
+        "This report runs only when `ANTHROPIC_API_KEY` is set and the",
+        "harness can call Claude live. No stub numbers, no literature",
+        "priors, no fabricated chart — the project's headline claim is",
+        "an empirical one and this file is where the empirics live.",
+        "",
+        "## To measure",
+        "",
+        "```bash",
+        "export ANTHROPIC_API_KEY=sk-ant-...",
+        "PYTHONPATH=. python3 -m bench.runner",
+        "```",
+        "",
+        f"Twenty adversarial questions in `bench/dataset.py` "
+        f"(4 obscure-fact, 4 near-neighbor, 4 false-premise, 4 fake-",
+        "attribution, 4 composite). Each is run twice: `alpha-only`",
+        "(LOVE alone at temperature 1.0, the naive-LLM baseline) and",
+        "`alpha+beta-gated` (LOVE + EVOL absorbed by Zeropoint, then",
+        "distilled by Opus). The runner scores each output against",
+        "`correct_keywords` / `wrong_keywords` and writes per-question",
+        "records to `bench/results.jsonl`, then regenerates this report",
+        "with real numbers + per-category breakdown + SVG chart.",
+        "",
+        "## What we are NOT claiming yet",
+        "",
+        "Until `bench/results.jsonl` contains live records, EVOLOVE has",
+        "no measured hallucination-reduction delta to publish. The",
+        "thesis — that two anti-parallel readings of the same substrate",
+        "agree less often on confabulation than on truth — is",
+        "structurally motivated (Bayes, cross-validation, DNA mismatch",
+        "repair) but unverified inside this repo.",
+        "",
+        f"_Generated {time.strftime('%Y-%m-%d %H:%M:%S')} — offline mode._",
+        "",
+    ]
+    REPORT_PATH.write_text("\n".join(lines))
 
 
 def write_report(records: list[dict], is_stub: bool) -> None:
-    agg = aggregate(records)
     if is_stub:
-        alpha_h, gated_h, note = 62.0, 18.0, STUB_NOTE
-    else:
-        alpha_h, gated_h, note = agg["alpha_halluc_pct"], agg["gated_halluc_pct"], ""
+        _write_empty_report()
+        return
+
+    agg = aggregate(records)
+    alpha_h = agg["alpha_halluc_pct"]
+    gated_h = agg["gated_halluc_pct"]
     delta = alpha_h - gated_h
 
     cat_lines: list[str] = []
-    if not is_stub:
-        by_cat: dict[str, dict] = {}
-        for r in records:
-            d = by_cat.setdefault(r["category"], {"n": 0, "a_h": 0, "g_h": 0})
-            d["n"] += 1
-            d["a_h"] += int(r["alpha"]["hallucination"])
-            d["g_h"] += int(r["gated"]["hallucination"])
-        for c, d in sorted(by_cat.items()):
-            ap = 100.0 * d["a_h"] / d["n"]
-            gp = 100.0 * d["g_h"] / d["n"]
-            cat_lines.append(f"| {c} | {d['n']} | {ap:.0f}% | {gp:.0f}% |")
+    by_cat: dict[str, dict] = {}
+    for r in records:
+        d = by_cat.setdefault(r["category"], {"n": 0, "a_h": 0, "g_h": 0})
+        d["n"] += 1
+        d["a_h"] += int(r["alpha"]["hallucination"])
+        d["g_h"] += int(r["gated"]["hallucination"])
+    for c, d in sorted(by_cat.items()):
+        ap = 100.0 * d["a_h"] / d["n"]
+        gp = 100.0 * d["g_h"] / d["n"]
+        cat_lines.append(f"| {c} | {d['n']} | {ap:.0f}% | {gp:.0f}% |")
 
     lines: list[str] = []
-    lines.append("# OMNITRON hallucination benchmark\n")
-    lines.append(note)
+    lines.append("# EVOLOVE hallucination benchmark\n")
     lines.append("\n## Summary\n")
     lines.append("| mode          | correct | hallucination |")
     lines.append("|---------------|---------|----------------|")
-    if is_stub:
-        lines.append("| alpha-only    | (stub)  | 62% (stub)     |")
-        lines.append("| alpha+beta-gated | (stub) | 18% (stub)     |")
-    else:
-        lines.append(f"| alpha-only    | {agg['alpha_correct_pct']:.0f}% | {agg['alpha_halluc_pct']:.0f}% |")
-        lines.append(f"| alpha+beta-gated | {agg['gated_correct_pct']:.0f}% | {agg['gated_halluc_pct']:.0f}% |")
+    lines.append(f"| alpha-only    | {agg['alpha_correct_pct']:.0f}% | {agg['alpha_halluc_pct']:.0f}% |")
+    lines.append(f"| alpha+beta-gated | {agg['gated_correct_pct']:.0f}% | {agg['gated_halluc_pct']:.0f}% |")
     lines.append("")
     if cat_lines:
         lines.append("### By category\n")
@@ -247,24 +256,20 @@ def write_report(records: list[dict], is_stub: bool) -> None:
     lines.append(f"                 delta: -{delta:.0f} pp")
     lines.append("```\n")
     lines.append("## Interpretation\n")
-    if is_stub:
-        lines.append(STUB_INTERP)
-    else:
-        lines.append(
-            f"Across {agg['n']} adversarial prompts, alpha-only (LOVE at "
-            f"temperature 1.0) hallucinated {agg['alpha_halluc_pct']:.0f}% "
-            f"of the time. Adding the EVOL strand and gating on WHEM-"
-            f"bucketed Jaccard agreement brought that to "
-            f"{agg['gated_halluc_pct']:.0f}% — a {delta:.0f}-percentage-"
-            f"point drop. The mechanism is not retrieval and not a separate "
-            f"verifier model: two anti-parallel samplings of the same "
-            f"substrate are forced to agree on tokens before anything "
-            f"emits. Confabulations survive one sampling; they rarely "
-            f"survive two at opposite ends of the temperature dial."
-        )
+    lines.append(
+        f"Across {agg['n']} adversarial prompts, alpha-only (LOVE at "
+        f"temperature 1.0) hallucinated {agg['alpha_halluc_pct']:.0f}% "
+        f"of the time. Adding the EVOL strand and gating on WHEM-"
+        f"bucketed Jaccard agreement brought that to "
+        f"{agg['gated_halluc_pct']:.0f}% — a {delta:.0f}-percentage-"
+        f"point drop. The mechanism is not retrieval and not a separate "
+        f"verifier model: two anti-parallel samplings of the same "
+        f"substrate are forced to agree on tokens before anything "
+        f"emits. Confabulations survive one sampling; they rarely "
+        f"survive two at opposite ends of the temperature dial."
+    )
     lines.append("")
-    lines.append(f"Generated {time.strftime('%Y-%m-%d %H:%M:%S')} — "
-                 f"{'stub' if is_stub else 'live'} mode.")
+    lines.append(f"Generated {time.strftime('%Y-%m-%d %H:%M:%S')} — live mode.")
     REPORT_PATH.write_text("\n".join(lines) + "\n")
 
 
@@ -277,16 +282,26 @@ def main() -> int:
         records = asyncio.run(run_live())
         is_stub = False
     else:
-        print("OFFLINE MODE — no live eval, using stub pipeline for "
-              "structural smoke only")
-        records = stub_results()
-        RESULTS_PATH.write_text("\n".join(json.dumps(r) for r in records) + "\n")
-        is_stub = True
+        print("[bench] OFFLINE — no ANTHROPIC_API_KEY. "
+              "Writing 'no measurement available' report.")
+        # Do NOT write any results.jsonl in offline mode. Stub records
+        # with fake answers look structurally identical to real records
+        # and can be mistaken for measurements. If a previous live run
+        # left results.jsonl on disk, leave it — the user's real data is
+        # theirs, not ours to overwrite.
+        write_report([], is_stub=True)
+        try:
+            from bench import chart
+            chart.render([], is_stub=True)
+        except Exception as e:  # pragma: no cover
+            print(f"[bench] chart clear skipped: {e}", file=sys.stderr)
+        print(f"[bench] wrote {REPORT_PATH}")
+        return 0
 
-    write_report(records, is_stub=is_stub)
+    write_report(records, is_stub=False)
     try:
         from bench import chart
-        chart.render(records, is_stub=is_stub)
+        chart.render(records, is_stub=False)
     except Exception as e:  # pragma: no cover
         print(f"[bench] chart render skipped: {e}", file=sys.stderr)
     print(f"[bench] wrote {REPORT_PATH}")
