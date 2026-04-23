@@ -406,12 +406,14 @@ class Strand:
         ]
         user = context + "\n\n" + prompt if context else prompt
 
+        # Sonnet 4.5 rejects temperature + top_p together (400).
+        # Temperature is the dominant chaos dial for us, so we pass only that;
+        # top_p / top_k stay in StrandConfig for documentation and for any
+        # future substrate that wants them.
         async with self.client.messages.stream(
             model=self.cfg.model,
             max_tokens=self.cfg.max_tokens,
             temperature=self.cfg.temperature,
-            top_p=self.cfg.top_p,
-            top_k=self.cfg.top_k,
             system=system,
             messages=[{"role": "user", "content": user}],
         ) as stream:
