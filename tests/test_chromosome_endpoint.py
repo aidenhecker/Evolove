@@ -84,3 +84,38 @@ def test_chromosome_populated_after_one_run():
         assert body["evol_tokens"] > 0
 
     asyncio.run(go())
+
+
+def test_chromosome_envelope_emitted_on_bus():
+    """One `chromosome` envelope lands on the bus per run — the single
+    message that carries the full anatomy for WS clients that don't want
+    to reassemble tokens/scores/phase/distill themselves."""
+    from evolove.server import bus
+
+    async def go():
+        q = bus.subscribe()
+        try:
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+                r = await c.post("/prompt", json={"text": "envelope check"})
+                assert r.status_code == 200
+                await _wait_for_idle()
+
+            # Drain everything the run published, keep the chromosome events.
+            chromo_envelopes = []
+            while not q.empty():
+                env = q.get_nowait()
+                if env.get("type") == "chromosome":
+                    chromo_envelopes.append(env)
+
+            assert len(chromo_envelopes) == 1, \
+                f"expected 1 chromosome envelope, got {len(chromo_envelopes)}"
+            env = chromo_envelopes[0]
+            # Envelope should carry the full to_summary() fields
+            for key in ("shape", "agreement", "run_id", "long_arm",
+                        "love_tokens", "evol_tokens"):
+                assert key in env
+        finally:
+            bus.unsubscribe(q)
+
+    asyncio.run(go())

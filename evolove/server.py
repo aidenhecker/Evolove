@@ -3,20 +3,24 @@ EVOLOVE public port 7777 contract.
 
 One process. All clients (viz, editor, Talon, CLI) use this surface.
 
-    GET  /                    status + counters
+    GET  /                    static helix viz (HTML)
+    GET  /status              machine-readable status + counters
     POST /prompt              body: {text: str, threshold?: float}  (alias: prompt)
-    GET  /result              last completed run (agreement, scores, kept, distilled)
+    GET  /result              last completed run (agreement, scores, kept, distilled, shape)
+    GET  /chromosome          last run as narrative-complete anatomy (.to_summary())
     GET  /thermal             {pj, bits, kt_ln2, tokens, wall_seconds}
-    GET  /observe             observer snapshot {count, themes, recent, identity}
+    GET  /observe             observer snapshot {count, themes, shapes, recent, identity}
     POST /consolidate         rewrite identity.md, returns the markdown
 
     WS   /stream              typed JSON events, one per line:
-        {type: "token",    strand: "love"|"evol", text, whem, idx}
-        {type: "distill",  text, idx}                   (ZEROPOINT chunks)
-        {type: "score",    whem, jaccard, pass}         (once per bucket at gate time)
-        {type: "thermal",  pj, bits}
-        {type: "observer", count, themes}
-        {type: "run",      phase: "start"|"end", agreement?: float}
+        {type: "token",      strand: "love"|"evol", text, whem, idx}
+        {type: "distill",    text, idx}                   (ZEROPOINT chunks)
+        {type: "score",      whem, jaccard, pass, angle_deg}     (per bucket at gate time)
+        {type: "phase",      alpha, beta, sum, cosine, magnitude, sum_angle_deg, agreement}
+        {type: "thermal",    pj, bits, tokens}
+        {type: "observer",   count, themes}
+        {type: "chromosome", ... full to_summary()}       (one per run, end-of-run)
+        {type: "run",        phase: "start"|"end", agreement?: float}
 
 Backwards aliases kept: GET /observer, POST /observer/consolidate, legacy
 event shape still available to WS clients that send a `?v=0` query string.
@@ -226,6 +230,13 @@ async def _run(prompt: str, threshold: float) -> None:
             "type": "observer",
             "count": observer.count,
             "themes": [w for w, _ in observer.themes()[:8]],
+        })
+        # One envelope that carries the whole run as a chromosome. Clients
+        # that want the complete anatomy can subscribe to this instead of
+        # reassembling tokens/scores/phase/distill themselves.
+        await bus.publish({
+            "type": "chromosome",
+            **chromo.to_summary(),
         })
         await bus.publish({
             "type": "run",
