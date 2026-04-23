@@ -1,0 +1,33 @@
+{
+  "name": "omnitron-pact",
+  "displayName": "OMNITRON · PACT",
+  "description": "WHEM/TACG codon compression + LOVE/EVOL harness, right in your editor.",
+  "version": "0.1.0",
+  "publisher": "omnitron",
+  "engines": { "vscode": "^1.85.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "omnitron.encode",   "title": "OMNITRON: Encode file to .evol codons" },
+      { "command": "omnitron.decode",   "title": "OMNITRON: Decode .evol -> original" },
+      { "command": "omnitron.ask",      "title": "OMNITRON: Ask LOVE + EVOL about selection" },
+      { "command": "omnitron.openViz",  "title": "OMNITRON: Open helix visualizer" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "omnitron.encode", "group": "omnitron", "when": "editorTextFocus" },
+        { "command": "omnitron.ask",    "group": "omnitron", "when": "editorHasSelection" }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch":   "tsc -p . -w"
+  },
+  "devDependencies": {
+    "@types/node":   "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "typescript":    "^5.3.0"
+  }
+}

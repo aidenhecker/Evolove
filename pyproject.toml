@@ -1,0 +1,26 @@
+[project]
+name = "omnitron"
+version = "0.1.0"
+description = "Two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, a + b = 0."
+requires-python = ">=3.10"
+dependencies = [
+  "anthropic>=0.40",
+  "websockets>=12.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "pydantic>=2.6",
+  "psutil>=5.9",
+  "numpy>=1.26",
+  "rich>=13.7",
+]
+
+[project.scripts]
+omnitron = "omnitron.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["omnitron*"]

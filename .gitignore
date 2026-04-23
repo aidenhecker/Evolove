@@ -1,0 +1,50 @@
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# --- node / JS build artifacts ---
+node_modules/
+*.tsbuildinfo
+*.vsix
+
+# --- observer runtime + demo artifacts ---
+logs/
+*.evol
+
+# --- editor / OS ---
+.DS_Store
+._*
+.vscode/settings.json
+.idea/
+*.swp
+
+# --- secrets ---
+.env
+.env.*
+!.env.example
+
+# --- empty scaffolding ---
+seeds/
+
+# --- third-party / research trees (kept on disk, too large for v0 git history) ---
+genome/source/
+strands/source/
+substrate/source/
+kernels/source/
+thermal/source/
+voice/source/
+editor/source/
+visual/source/
+
+# --- binary blobs ---
+*.zip
+*.tar.gz
+*.7z
+*.mp4
+*.mov

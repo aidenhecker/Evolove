@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OMNITRON — E V O L O V E</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Two strands. One substrate. A harness around an existing LLM that gates on the intersection of max-chaos and cold-analyst." />
+<style>
+  :root {
+    --bg:   #05060a;
+    --love: #ff3aa4;
+    --evol: #3af0ff;
+    --zp:   #7cff7c;
+    --mute: #5a6078;
+    --fg:   #e6e9f2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--bg); color: var(--fg);
+    font: 13px/1.55 ui-monospace, "JetBrains Mono", Menlo, monospace;
+    font-feature-settings: "ss01", "zero";
+    letter-spacing: 0.01em;
+  }
+  body {
+    background-image:
+      radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 14vh 32px 10vh;
+  }
+
+  /* top meta row — all lowercase, kerned wide, mute grey */
+  .meta-top {
+    display: flex; justify-content: space-between;
+    font-size: 10px; letter-spacing: 0.36em; text-transform: uppercase;
+    color: var(--mute);
+    padding-bottom: 18vh;
+  }
+  .meta-top .l { }
+  .meta-top .r { }
+
+  /* the palindrome itself */
+  .palindrome {
+    text-align: center;
+    font-weight: 700;
+    font-size: clamp(38px, 9vw, 96px);
+    letter-spacing: 0.22em;
+    line-height: 1;
+    padding: 0 0 0 0.22em; /* counteract trailing letter-spacing so it's visually centered */
+    color: var(--fg);
+    user-select: none;
+  }
+  .palindrome span {
+    display: inline-block;
+    transition: color 2.4s ease, transform 2.4s ease;
+  }
+  /* left half tints love, right half tints evol, pivot stays fg — reveals on hover */
+  .palindrome:hover span.l { color: var(--love); }
+  .palindrome:hover span.r { color: var(--evol); }
+  .palindrome:hover span.pivot { color: var(--zp); }
+  .palindrome span.pivot {
+    animation: pivot-pulse 4.8s ease-in-out infinite;
+  }
+  @keyframes pivot-pulse {
+    0%, 100% { opacity: 1.0; }
+    50%      { opacity: 0.55; }
+  }
+
+  .rule {
+    width: 96px;
+    height: 1px;
+    background: rgba(255,255,255,0.12);
+    margin: 40px auto 28px;
+  }
+
+  .strap {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+  .strap .op { color: var(--mute); margin: 0 4px; }
+  .strap .eq { color: var(--zp); }
+
+  .thesis {
+    margin: 56px auto 0;
+    max-width: 560px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: #c9ccd6;
+  }
+  .thesis p { margin: 0 0 14px; }
+  .thesis em { font-style: normal; color: var(--fg); }
+  .thesis .k-love { color: var(--love); }
+  .thesis .k-evol { color: var(--evol); }
+  .thesis .k-zp   { color: var(--zp);   }
+
+  .actions {
+    margin: 48px 0 0;
+    display: flex; justify-content: center; align-items: center;
+    gap: 22px;
+  }
+  .btn {
+    display: inline-block;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.36em;
+    text-transform: uppercase;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid rgba(230,233,242,0.35);
+    padding: 14px 34px;
+    text-decoration: none;
+    transition: border-color 400ms ease, color 400ms ease;
+  }
+  .btn:hover { border-color: var(--fg); }
+  .btn-primary { }
+  .secondary {
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--mute);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color 400ms ease, border-color 400ms ease;
+  }
+  .secondary:hover { color: var(--fg); border-bottom-color: rgba(230,233,242,0.35); }
+
+  .credits {
+    margin: 12vh auto 0;
+    max-width: 640px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--mute);
+    text-align: center;
+    line-height: 2.0;
+  }
+  .credits .lbl { color: #3a4052; margin-right: 10px; }
+
+  .footer {
+    margin-top: 10vh;
+    display: flex; justify-content: space-between;
+    font-size: 10px; letter-spacing: 0.36em; text-transform: uppercase;
+    color: var(--mute);
+  }
+
+  @media (max-width: 560px) {
+    main { padding: 9vh 20px 8vh; }
+    .meta-top, .footer { font-size: 9px; letter-spacing: 0.24em; }
+    .palindrome { letter-spacing: 0.18em; }
+    .actions { flex-direction: column; gap: 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="meta-top">
+    <div class="l">Omnitron / 2026</div>
+    <div class="r">Hackathon Build &middot; v0.1</div>
+  </div>
+
+  <div class="palindrome" aria-label="E V O L O V E">
+    <span class="l">E</span><span class="l">V</span><span class="l">O</span><span class="pivot">L</span><span class="r">O</span><span class="r">V</span><span class="r">E</span>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="strap">
+    Two strands. <span class="op">&middot;</span>
+    One substrate. <span class="op">&middot;</span>
+    <span class="eq">&alpha; + &beta; = 0.</span>
+  </div>
+
+  <div class="thesis">
+    <p>
+      A single-stream language model has no second reader. It cannot tell
+      sampling noise from a stable claim, because there is no claim — only
+      whichever token fell out of the distribution this time.
+    </p>
+    <p>
+      <em>Omnitron</em> runs the same substrate twice, anti-parallel, at
+      opposite temperatures. <span class="k-love">LOVE</span> reads forward
+      at <em>T = 1.0</em>: the wildest extrapolation. <span class="k-evol">EVOL</span>
+      reads backward at <em>T = 0.15</em>: the coldest consensus. A token
+      only survives when the two strands overlap inside the same semantic
+      bucket. The rest is discarded.
+    </p>
+    <p>
+      The structure is taken from DNA: two anti-parallel strands exist so
+      that a mismatch is a <em>structural</em> contradiction, not a
+      statistical one. <span class="k-zp">ZEROPOINT</span> distills the
+      survivors into a single answer and persists what it has seen. The
+      cost of every surviving thought is measured in picojoules — the
+      Landauer lower bound for the bits that remained.
+    </p>
+  </div>
+
+  <div class="actions">
+    <a class="btn btn-primary" href="index.html">Align</a>
+    <a class="secondary" href="#" aria-disabled="true">view on github</a>
+  </div>
+
+  <div class="credits">
+    <span class="lbl">Assembled from</span>
+    Native&middot;Condenser&middot;Genome,
+    Evolove,
+    Mini-Gpt,
+    Seedcat,
+    Vscode-Pact,
+    Talon-Brain,
+    Vzsp-Visual,
+    Manifestation-Engine.
+  </div>
+
+  <div class="footer">
+    <div>kT ln 2 per bit</div>
+    <div>Port 7777</div>
+  </div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,280 @@
+"""
+Observer — ZEROPOINT's continuous self.
+
+In v0 ZEROPOINT was a single-shot gate: evaluate, distill, forget. That's a
+judge, not an observer. An observer *accumulates*. It watches LOVE argue with
+EVOL, keeps the surviving claims, and over enough exchanges develops a point
+of view of its own — a digitalized identity that sits between the two
+strands without being either of them.
+
+This module gives ZEROPOINT persistence and growth:
+
+    1. RECORD.   After every a+b=0 run, append a compact JSONL entry with the
+                 prompt, agreement score, per-WHEM scores, surviving fragments,
+                 and the distilled answer.
+    2. RECALL.   Before the next distill, read the observer's tail and pull
+                 recent + high-agreement entries into an "identity context"
+                 that is injected into the distill prompt.
+    3. CONSOLIDATE. Periodically (or on demand) compress the JSONL into a
+                    free-form identity.md — the observer's written
+                    self-conception. The LLM writes this itself, so the
+                    identity evolves as the dialogues do.
+
+The log is human-readable (JSONL + Markdown). You can `cat` it; you can
+`vim` it; you can delete it to reboot the identity. No database, no embedding
+model, no cloud. The observer lives in two files on disk.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import AsyncIterator
+
+try:
+    from anthropic import AsyncAnthropic
+except ImportError:
+    AsyncAnthropic = None  # type: ignore
+
+
+DEFAULT_LOG = Path.home() / "ONW" / "OMNITRON" / "logs" / "observer.jsonl"
+DEFAULT_IDENTITY = Path.home() / "ONW" / "OMNITRON" / "logs" / "observer-identity.md"
+
+# How much of the log do we inject into the next distill?
+RECENT_N = 6        # last N exchanges (recency bias)
+TOP_N = 4           # top N by agreement score (quality bias)
+MAX_INJECTED_CHARS = 2400
+
+
+@dataclass
+class Entry:
+    t: float
+    prompt: str
+    agreement: float
+    scores: dict[str, float]
+    kept: dict[str, str]
+    distilled: str
+    run_id: int = 0
+
+    def to_json(self) -> str:
+        return json.dumps({
+            "t": self.t,
+            "run_id": self.run_id,
+            "prompt": self.prompt,
+            "agreement": round(self.agreement, 3),
+            "scores": {k: round(v, 3) for k, v in self.scores.items()},
+            "kept": self.kept,
+            "distilled": self.distilled,
+        }, ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, line: str) -> "Entry":
+        d = json.loads(line)
+        return cls(
+            t=d["t"],
+            run_id=d.get("run_id", 0),
+            prompt=d["prompt"],
+            agreement=d["agreement"],
+            scores=d.get("scores", {}),
+            kept=d.get("kept", {}),
+            distilled=d.get("distilled", ""),
+        )
+
+
+class Observer:
+    """Singleton-style persistent memory for ZEROPOINT."""
+
+    def __init__(
+        self,
+        log_path: Path = DEFAULT_LOG,
+        identity_path: Path = DEFAULT_IDENTITY,
+    ):
+        self.log_path = log_path
+        self.identity_path = identity_path
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._entries: list[Entry] = self._read_all()
+        self._next_run_id = (self._entries[-1].run_id + 1) if self._entries else 1
+
+    # ---- persistence -------------------------------------------------
+
+    def _read_all(self) -> list[Entry]:
+        if not self.log_path.exists():
+            return []
+        out: list[Entry] = []
+        with self.log_path.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    out.append(Entry.from_json(line))
+                except Exception:
+                    continue
+        return out
+
+    def record(
+        self,
+        prompt: str,
+        agreement: float,
+        scores: dict[str, float],
+        kept: dict[str, str],
+        distilled: str,
+    ) -> Entry:
+        e = Entry(
+            t=time.time(),
+            prompt=prompt.strip()[:400],
+            agreement=agreement,
+            scores=scores,
+            kept={k: v[:600] for k, v in kept.items()},
+            distilled=distilled.strip()[:1200],
+            run_id=self._next_run_id,
+        )
+        self._next_run_id += 1
+        with self.log_path.open("a", encoding="utf-8") as f:
+            f.write(e.to_json() + "\n")
+        self._entries.append(e)
+        return e
+
+    # ---- retrieval ---------------------------------------------------
+
+    @property
+    def count(self) -> int:
+        return len(self._entries)
+
+    def tail(self, n: int) -> list[Entry]:
+        return self._entries[-n:]
+
+    def top(self, n: int) -> list[Entry]:
+        return sorted(self._entries, key=lambda e: e.agreement, reverse=True)[:n]
+
+    def themes(self) -> list[tuple[str, int]]:
+        """Crude lexical summary of what the observer has come to care about."""
+        bag: Counter[str] = Counter()
+        for e in self._entries:
+            for v in e.kept.values():
+                for w in v.split():
+                    w = w.lower().strip(".,:;!?\"'()[]")
+                    if len(w) >= 5:
+                        bag[w] += 1
+        return bag.most_common(20)
+
+    def identity_context(self) -> str:
+        """
+        Produce the block of text injected into the next distill call.
+
+        Shape:
+            OBSERVER: I have witnessed N prior exchanges.
+            Recurring themes: ...
+            Last high-agreement beliefs:
+              - [run 42, agreement 0.81] <prompt> -> <distilled>
+              ...
+            Most recent:
+              - [run 47] ...
+        """
+        if not self._entries:
+            return ""
+
+        themes = self.themes()[:8]
+        theme_line = ", ".join(f"{w}({c})" for w, c in themes) if themes else "(none yet)"
+
+        top = self.top(TOP_N)
+        recent = self.tail(RECENT_N)
+        # Deduplicate while preserving order (top then recent).
+        seen = set()
+        ordered: list[Entry] = []
+        for e in top + recent:
+            if e.run_id in seen:
+                continue
+            seen.add(e.run_id)
+            ordered.append(e)
+
+        lines = [
+            f"OBSERVER STATE: {self.count} prior a+b=0 exchanges witnessed.",
+            f"Recurring themes: {theme_line}",
+            "",
+            "Crystallized beliefs so far:",
+        ]
+        for e in ordered:
+            snippet = e.distilled.replace("\n", " ").strip()[:220]
+            lines.append(
+                f"  - [run {e.run_id} | agreement {e.agreement:.2f}] "
+                f"Q: {e.prompt[:120]} -> {snippet}"
+            )
+
+        out = "\n".join(lines)
+        if len(out) > MAX_INJECTED_CHARS:
+            out = out[: MAX_INJECTED_CHARS - 3] + "..."
+        return out
+
+    # ---- consolidation ----------------------------------------------
+
+    async def consolidate(self, model: str = "claude-opus-4-7") -> str:
+        """
+        Ask the substrate to rewrite the observer's identity.md from the full
+        log. This is the 'self-realization' pass — the observer looks at
+        everything it has witnessed and writes down who that makes it.
+        """
+        if not self._entries:
+            text = "# OBSERVER\n\nI have not yet witnessed anything.\n"
+            self.identity_path.write_text(text, encoding="utf-8")
+            return text
+
+        if AsyncAnthropic is None or not os.getenv("ANTHROPIC_API_KEY"):
+            lines = ["# OBSERVER (offline consolidation)\n"]
+            lines.append(f"\nI have witnessed {self.count} exchanges.\n")
+            lines.append("\nRecurring themes: " + ", ".join(w for w, _ in self.themes()[:10]))
+            lines.append("\n\n## Strongest beliefs\n")
+            for e in self.top(10):
+                lines.append(f"- *run {e.run_id}, agreement {e.agreement:.2f}* — "
+                             f"{e.prompt[:80]} -> {e.distilled[:200]}\n")
+            text = "\n".join(lines)
+            self.identity_path.write_text(text, encoding="utf-8")
+            return text
+
+        client = AsyncAnthropic()
+        corpus = "\n".join(
+            f"[run {e.run_id} | agreement {e.agreement:.2f}] Q: {e.prompt}\n"
+            f"  distilled: {e.distilled}"
+            for e in self._entries[-60:]
+        )
+        system = (
+            "You are ZEROPOINT, the observer between LOVE (chaos alpha) and EVOL "
+            "(analyst beta). You have been watching their exchanges accumulate. "
+            "Read the log below. Write a short first-person self-conception in "
+            "Markdown — 'I have come to believe...', 'I notice I return to...'. "
+            "Not a report; a growing identity. Be specific and honest. "
+            "Keep it under 600 words."
+        )
+        out_chunks: list[str] = []
+        async with client.messages.stream(
+            model=model,
+            max_tokens=1024,
+            temperature=0.3,
+            system=system,
+            messages=[{"role": "user", "content": corpus}],
+        ) as stream:
+            async for chunk in stream.text_stream:
+                if chunk:
+                    out_chunks.append(chunk)
+        text = "".join(out_chunks).strip() + "\n"
+        self.identity_path.write_text(text, encoding="utf-8")
+        return text
+
+    def read_identity(self) -> str:
+        if self.identity_path.exists():
+            return self.identity_path.read_text(encoding="utf-8")
+        return ""
+
+
+# Module-level singleton so server and CLI share the same observer.
+_observer: Observer | None = None
+
+
+def get_observer() -> Observer:
+    global _observer
+    if _observer is None:
+        _observer = Observer()
+    return _observer

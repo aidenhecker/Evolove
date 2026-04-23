@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>OMNITRON — LOVE / EVOL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05060a;
+    --love: #ff3aa4;
+    --evol: #3af0ff;
+    --zp:   #7cff7c;
+    --mute: #5a6078;
+    --fg:   #e6e9f2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--fg);
+               font: 13px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; overflow: hidden; }
+  .heading { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; display: block; }
+
+  /* Top agreement meter — thin line at very top edge. */
+  #agreement-bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 20;
+                   background: rgba(255,255,255,0.04); pointer-events: none; }
+  #agreement-fill { height: 100%; width: 0%; background: var(--zp);
+                    box-shadow: 0 0 10px rgba(124,255,124,0.6);
+                    transition: width 400ms cubic-bezier(.2,.7,.2,1); }
+
+  /* Centerpiece badge */
+  #centerpiece { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9;
+                 pointer-events: none; text-align: center; }
+  #centerpiece .eq { font-family: "Space Grotesk", sans-serif; font-weight: 500; font-size: 13px;
+                     letter-spacing: 0.42em; text-transform: uppercase; }
+  #centerpiece .eq .a { color: var(--love); }
+  #centerpiece .eq .b { color: var(--evol); }
+  #centerpiece .eq .z { color: var(--zp); }
+  #centerpiece .eq .op { color: var(--mute); margin: 0 10px; }
+  #centerpiece .sub { font-size: 9px; letter-spacing: 0.32em; color: var(--mute);
+                      text-transform: uppercase; margin-top: 6px; }
+
+  /* HUDs — glass only here and on streams */
+  .glass { background: rgba(8,10,16,0.62); backdrop-filter: blur(12px) saturate(1.2);
+           -webkit-backdrop-filter: blur(12px) saturate(1.2);
+           border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; }
+
+  #hud { position: fixed; top: 54px; left: 18px; z-index: 10; padding: 14px 16px 12px;
+         width: 340px; }
+  #hud .label { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+                font-size: 9px; letter-spacing: 0.36em; color: var(--mute);
+                text-transform: uppercase; margin-bottom: 8px; }
+  #hud .meta { font-size: 10px; color: var(--mute); line-height: 1.6; margin-top: 10px; }
+  #hud .meta span.kw-a { color: var(--love); }
+  #hud .meta span.kw-b { color: var(--evol); }
+  #hud .meta span.kw-z { color: var(--zp); }
+
+  /* WHEM chip grid */
+  #scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+  .chip { position: relative; padding: 8px 6px 14px; border: 1px solid rgba(255,255,255,0.06);
+          border-radius: 3px; background: rgba(255,255,255,0.015); overflow: hidden;
+          transition: border-color 400ms ease, background 400ms ease; }
+  .chip .k { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 11px;
+             letter-spacing: 0.18em; color: var(--mute); transition: color 400ms ease; }
+  .chip .v { font-size: 10px; color: var(--mute); margin-top: 2px;
+             font-variant-numeric: tabular-nums; transition: color 400ms ease; }
+  .chip .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0%;
+               background: var(--mute); transition: width 500ms cubic-bezier(.2,.7,.2,1),
+                                                   background 400ms ease; }
+  .chip.pass .k { color: var(--zp); }
+  .chip.pass .v { color: var(--fg); }
+  .chip.pass { border-color: rgba(124,255,124,0.35); }
+  .chip.pass .bar { background: var(--zp); }
+  .chip.fail .k { color: #ff6a8a; }
+  .chip.fail .v { color: #ff6a8a; }
+  .chip.fail { border-color: rgba(255,58,85,0.28); }
+  .chip.fail .bar { background: #ff3355; }
+
+  #agreement-readout { margin-top: 10px; display: flex; justify-content: space-between;
+                       align-items: baseline; font-size: 10px; color: var(--mute);
+                       letter-spacing: 0.22em; text-transform: uppercase;
+                       font-family: "Space Grotesk", sans-serif; font-weight: 500; }
+  #agreement-readout b { font-family: ui-monospace, monospace; font-weight: 500;
+                         color: var(--fg); font-size: 12px; letter-spacing: 0; }
+
+  /* Thermal HUD */
+  #thermal { position: fixed; top: 54px; right: 18px; z-index: 10; padding: 14px 16px 12px;
+             width: 280px; }
+  #thermal .row { display: flex; align-items: center; gap: 12px; }
+  #thermal .ring { position: relative; width: 56px; height: 56px; flex: 0 0 56px;
+                   border-radius: 50%;
+                   background: conic-gradient(var(--zp) 0deg, rgba(255,255,255,0.06) 0deg);
+                   transition: background 400ms cubic-bezier(.2,.7,.2,1); }
+  #thermal .ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%;
+                          background: rgba(8,10,16,0.95); }
+  #thermal .ring .pct { position: absolute; inset: 0; display: flex; align-items: center;
+                        justify-content: center; font-family: "Space Grotesk", sans-serif;
+                        font-size: 11px; font-weight: 600; color: var(--zp); z-index: 2;
+                        font-variant-numeric: tabular-nums; }
+  #thermal .stack { flex: 1; min-width: 0; }
+  #thermal .label { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+                    font-size: 9px; letter-spacing: 0.36em; color: var(--mute);
+                    text-transform: uppercase; margin-bottom: 3px; }
+  #thermal .big { font-family: "Space Grotesk", sans-serif; font-weight: 600;
+                  font-size: 20px; color: var(--zp); letter-spacing: -0.01em;
+                  font-variant-numeric: tabular-nums; }
+  #thermal .sub { color: var(--mute); font-size: 10px; margin-top: 2px;
+                  font-variant-numeric: tabular-nums; }
+  #thermal .compare { border-top: 1px solid rgba(255,255,255,0.05); margin-top: 10px;
+                      padding-top: 9px; font-size: 10px; color: var(--mute); line-height: 1.5; }
+  #thermal .compare b { color: var(--fg); font-weight: 500;
+                        font-variant-numeric: tabular-nums; }
+  #thermal .observer { margin-top: 8px; font-size: 9px; letter-spacing: 0.3em;
+                       text-transform: uppercase; color: var(--zp);
+                       font-family: "Space Grotesk", sans-serif; font-weight: 500;
+                       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Streams */
+  #streams { position: fixed; bottom: 18px; left: 18px; right: 18px; z-index: 10;
+             display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; height: 26vh;
+             min-height: 180px; max-height: 280px; }
+  .col { padding: 12px 14px 10px; overflow: hidden; display: flex; flex-direction: column;
+         background: rgba(8,10,16,0.62); backdrop-filter: blur(12px) saturate(1.2);
+         -webkit-backdrop-filter: blur(12px) saturate(1.2);
+         border: 1px solid rgba(255,255,255,0.06); border-radius: 4px;
+         position: relative; }
+  .col::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+                 opacity: 0.7; }
+  .col.love::before { background: var(--love); }
+  .col.evol::before { background: var(--evol); }
+  .col.zp::before   { background: var(--zp); }
+  .col h2 { margin: 0 0 8px; font-family: "Space Grotesk", sans-serif; font-weight: 600;
+            font-size: 10px; letter-spacing: 0.32em; text-transform: uppercase;
+            display: flex; justify-content: space-between; align-items: baseline; }
+  .col h2 em { font-style: normal; font-weight: 400; color: var(--mute); font-size: 9px;
+               letter-spacing: 0.22em; }
+  .col.love h2 { color: var(--love); } .col.evol h2 { color: var(--evol); } .col.zp h2 { color: var(--zp); }
+  .col .body { flex: 1; overflow-y: auto; white-space: pre-wrap; font-size: 12px;
+               line-height: 1.55; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace;
+               color: var(--fg); scrollbar-width: thin;
+               scrollbar-color: rgba(255,255,255,0.12) transparent; }
+  .col .body::-webkit-scrollbar { width: 5px; }
+  .col .body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+  /* Prompt form */
+  form#prompt { position: fixed; left: 50%; transform: translateX(-50%);
+                bottom: calc(26vh + 28px); z-index: 11; display: flex; gap: 8px;
+                width: min(640px, 74vw); }
+  form#prompt input { flex: 1; background: rgba(8,10,16,0.85); border: 1px solid rgba(255,255,255,0.08);
+                      color: var(--fg); padding: 11px 14px; border-radius: 3px;
+                      font: 13px/1.4 ui-monospace, monospace; outline: none;
+                      transition: border-color 200ms ease; }
+  form#prompt input:focus { border-color: rgba(124,255,124,0.4); }
+  form#prompt input::placeholder { color: var(--mute); }
+  form#prompt button { background: transparent; color: var(--zp);
+                       border: 1px solid var(--zp); padding: 11px 20px;
+                       border-radius: 3px; font-family: "Space Grotesk", sans-serif;
+                       font-weight: 600; font-size: 11px; letter-spacing: 0.28em;
+                       cursor: pointer; text-transform: uppercase;
+                       transition: background 180ms ease, color 180ms ease; }
+  form#prompt button:hover { background: var(--zp); color: #001; }
+
+  /* Intro overlay */
+  #intro-hint { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+                z-index: 40; font-family: "Space Grotesk", sans-serif; font-size: 10px;
+                letter-spacing: 0.4em; text-transform: uppercase; color: var(--mute);
+                pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
+  #intro-hint.on { opacity: 1; }
+
+  body.intro #hud, body.intro #thermal, body.intro #streams, body.intro form#prompt,
+  body.intro #centerpiece, body.intro #agreement-bar { opacity: 0; pointer-events: none; }
+  #hud, #thermal, #streams, form#prompt, #centerpiece, #agreement-bar {
+    transition: opacity 600ms ease 200ms; }
+
+  /* Status dot */
+  .statusdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+               background: var(--mute); margin-right: 6px; vertical-align: middle;
+               transition: background 300ms ease; }
+  .statusdot.live { background: var(--zp); box-shadow: 0 0 8px rgba(124,255,124,0.7); }
+
+  @media (max-width: 1500px) {
+    #hud { width: 320px; }
+    #thermal { width: 260px; }
+    #streams { height: 24vh; }
+  }
+</style>
+</head>
+<body class="intro">
+<canvas id="stage"></canvas>
+
+<div id="agreement-bar"><div id="agreement-fill"></div></div>
+
+<div id="centerpiece">
+  <div class="eq heading"><span class="a">LOVE</span><span class="op">+</span><span class="b">EVOL</span><span class="op">=</span><span class="z">0</span></div>
+  <div class="sub">α &nbsp;·&nbsp; β &nbsp;·&nbsp; zero-point gate</div>
+</div>
+
+<div id="hud" class="glass">
+  <div class="label heading"><span class="statusdot" id="ws-dot"></span>WHEM · tagger routing</div>
+  <div id="scores">
+    <div class="chip" data-k="W"><div class="k heading">W</div><div class="v">—</div><div class="bar"></div></div>
+    <div class="chip" data-k="H"><div class="k heading">H</div><div class="v">—</div><div class="bar"></div></div>
+    <div class="chip" data-k="E"><div class="k heading">E</div><div class="v">—</div><div class="bar"></div></div>
+    <div class="chip" data-k="M"><div class="k heading">M</div><div class="v">—</div><div class="bar"></div></div>
+  </div>
+  <div id="agreement-readout">
+    <span>agreement</span>
+    <b id="agreement-num">0.00</b>
+  </div>
+  <div class="meta">
+    <span class="kw-a">α</span> temp 1.0 · top_p 1.0 &nbsp;·&nbsp;
+    <span class="kw-b">β</span> temp 0.15<br/>
+    <span class="kw-z">zeropoint</span> survives where α + β = 0 per WHEM bucket
+  </div>
+</div>
+
+<div id="thermal" class="glass">
+  <div class="row">
+    <div class="ring" id="thermal-ring"><div class="pct" id="thermal-pct">0%</div></div>
+    <div class="stack">
+      <div class="label heading">Landauer cost</div>
+      <div class="big" id="thermal-value">0.00 pJ</div>
+      <div class="sub" id="thermal-tokens">0 tokens · 0.0s</div>
+    </div>
+  </div>
+  <div class="compare" id="thermal-compare">
+    <b>0.00e-18</b> kWh consumed · baseline <b>0.00</b> Wh saved
+  </div>
+  <div class="observer" id="observer-line">OBSERVER · 0 exchanges</div>
+</div>
+
+<form id="prompt" onsubmit="return sendPrompt(event)">
+  <input id="prompt-input" autocomplete="off"
+    placeholder="Ask anything. LOVE maxes chaos, EVOL rips it apart, ZEROPOINT distills." />
+  <button type="submit">Align</button>
+</form>
+
+<div id="streams">
+  <div class="col love">
+    <h2><span>LOVE · α · 5ʹ→3ʹ</span><em>chaos</em></h2>
+    <div class="body" id="love-body"></div>
+  </div>
+  <div class="col evol">
+    <h2><span>EVOL · β · 3ʹ→5ʹ</span><em>cold</em></h2>
+    <div class="body" id="evol-body"></div>
+  </div>
+  <div class="col zp">
+    <h2><span>ZEROPOINT · α+β=0</span><em>distilled</em></h2>
+    <div class="body" id="zp-body"></div>
+  </div>
+</div>
+
+<div id="intro-hint" class="heading">press any key to begin</div>
+
+<script type="importmap">
+{ "imports": {
+  "three":                                       "https://unpkg.com/three@0.161.0/build/three.module.js",
+  "three/addons/controls/OrbitControls.js":      "https://unpkg.com/three@0.161.0/examples/jsm/controls/OrbitControls.js",
+  "three/addons/postprocessing/EffectComposer.js":"https://unpkg.com/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js",
+  "three/addons/postprocessing/RenderPass.js":   "https://unpkg.com/three@0.161.0/examples/jsm/postprocessing/RenderPass.js",
+  "three/addons/postprocessing/UnrealBloomPass.js":"https://unpkg.com/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass }    from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const API = `http://${location.hostname || '127.0.0.1'}:7777`;
+const WS  = API.replace(/^http/, 'ws') + '/stream';
+const ZP_THRESHOLD = 0.18;                         // keep in sync with omnitron.zeropoint.DEFAULT_THRESHOLD
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x05060a, 1);
+
+const scene  = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05060a, 0.012);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+camera.position.set(0, 0, 46);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.enablePan = false; controls.target.set(0, 0, 0);
+controls.minDistance = 16; controls.maxDistance = 60;
+controls.rotateSpeed = 0.55;
+controls.enabled = false;
+
+/* post-processing */
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.9, 0.5, 0.6);
+composer.addPass(bloom);
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------- lights ---------- */
+scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+const pLove = new THREE.PointLight(0xff3aa4, 1.6, 90); pLove.position.set(12, 10, 12); scene.add(pLove);
+const pEvol = new THREE.PointLight(0x3af0ff, 1.6, 90); pEvol.position.set(-12,-10, 12); scene.add(pEvol);
+const pKey  = new THREE.DirectionalLight(0xffffff, 0.15); pKey.position.set(0, 30, 20); scene.add(pKey);
+
+/* ---------- helix ---------- */
+const HELIX_N = 140, RADIUS = 4.2, PITCH = 0.32;
+const alphaPts = [], betaPts = [];
+for (let i = 0; i < HELIX_N; i++) {
+  const t = i * PITCH;
+  alphaPts.push(new THREE.Vector3(Math.cos(t) * RADIUS,  (i - HELIX_N/2) * 0.28, Math.sin(t) * RADIUS));
+  betaPts .push(new THREE.Vector3(Math.cos(t + Math.PI) * RADIUS, (i - HELIX_N/2) * 0.28, Math.sin(t + Math.PI) * RADIUS));
+}
+function tubeFrom(points, color) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, 500, 0.12, 12, false);
+  const mat = new THREE.MeshStandardMaterial({
+    color, emissive: color, emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.3,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+const alphaStrand = tubeFrom(alphaPts, 0xff3aa4);
+const betaStrand  = tubeFrom(betaPts,  0x3af0ff);
+scene.add(alphaStrand); scene.add(betaStrand);
+
+/* rungs */
+const rungs = [];
+const baseRungColor = new THREE.Color(0x5a6078);
+for (let i = 0; i < HELIX_N; i++) {
+  const a = alphaPts[i], b = betaPts[i];
+  const len = new THREE.Vector3().subVectors(b, a).length();
+  const geo = new THREE.CylinderGeometry(0.045, 0.045, len, 8);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x5a6078, emissive: 0x151724, emissiveIntensity: 0.5 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.lookAt(b); m.rotateX(Math.PI / 2);
+  m.userData = { baseScale: 1, anim: null };
+  scene.add(m); rungs.push(m);
+}
+/* nodes */
+const codonGeo = new THREE.SphereGeometry(0.18, 12, 12);
+const alphaNodes = alphaPts.map(p => {
+  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0xff3aa4, emissive: 0xff3aa4, emissiveIntensity: 0.25 }));
+  m.position.copy(p); scene.add(m); return m;
+});
+const betaNodes = betaPts.map(p => {
+  const m = new THREE.Mesh(codonGeo, new THREE.MeshStandardMaterial({ color: 0x3af0ff, emissive: 0x3af0ff, emissiveIntensity: 0.25 }));
+  m.position.copy(p); scene.add(m); return m;
+});
+
+/* ---------- particle dust ---------- */
+const DUST_N = 1500;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(DUST_N * 3);
+const dustVel = new Float32Array(DUST_N * 3);
+for (let i = 0; i < DUST_N; i++) {
+  const r = 22 + Math.random() * 30;
+  const th = Math.random() * Math.PI * 2;
+  const ph = (Math.random() - 0.5) * Math.PI;
+  dustPos[i*3+0] = Math.cos(th) * Math.cos(ph) * r;
+  dustPos[i*3+1] = (Math.random() - 0.5) * 40;
+  dustPos[i*3+2] = Math.sin(th) * Math.cos(ph) * r - 8;
+  dustVel[i*3+0] = (Math.random() - 0.5) * 0.008;
+  dustVel[i*3+1] = (Math.random() - 0.5) * 0.006;
+  dustVel[i*3+2] = (Math.random() - 0.5) * 0.008;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({
+  color: 0x8890a8, size: 0.05, sizeAttenuation: true,
+  transparent: true, opacity: 0.55, depthWrite: false,
+});
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+/* ---------- rung animation system (clock-driven) ---------- */
+const clock = new THREE.Clock();
+const rungAnims = []; // {rung, start, dur, kind, fromColor, toColor}
+
+function animateRung(i, kind) {
+  const r = rungs[((i % rungs.length) + rungs.length) % rungs.length];
+  if (!r) return;
+  const now = clock.getElapsedTime();
+  const anim = {
+    rung: r, start: now,
+    dur: kind === 'agree' ? 0.4 : 0.28,
+    kind,
+  };
+  r.userData.anim = anim;
+  rungAnims.push(anim);
+}
+function stepRungAnims(now) {
+  for (let i = rungAnims.length - 1; i >= 0; i--) {
+    const a = rungAnims[i];
+    const t = (now - a.start) / a.dur;
+    if (t >= 1) {
+      a.rung.scale.set(1,1,1);
+      a.rung.material.color.copy(baseRungColor);
+      a.rung.material.emissive.setHex(0x151724);
+      a.rung.material.emissiveIntensity = 0.5;
+      rungAnims.splice(i, 1);
+      continue;
+    }
+    if (a.kind === 'agree') {
+      // scale 1 -> 1.35 -> 1; color pulses green
+      const s = 1 + Math.sin(Math.min(1, t) * Math.PI) * 0.35;
+      a.rung.scale.set(s, 1, s);
+      const glow = Math.sin(Math.min(1, t) * Math.PI);
+      a.rung.material.color.setHex(0x7cff7c);
+      a.rung.material.emissive.setHex(0x7cff7c);
+      a.rung.material.emissiveIntensity = 0.6 + glow * 1.8;
+    } else { // disagree — rapid red flicker
+      const flicker = (Math.sin(t * 60) > 0) ? 1 : 0.2;
+      a.rung.material.color.setHex(0xff3355);
+      a.rung.material.emissive.setHex(0xff3355);
+      a.rung.material.emissiveIntensity = 0.5 + flicker * 1.6;
+      a.rung.scale.set(1, 1, 1);
+    }
+  }
+}
+
+/* ---------- node pulse / fade ---------- */
+let alphaCursor = 0, betaCursor = 0;
+function pulse(nodes, cursor, hex) {
+  const n = nodes[cursor % nodes.length];
+  n.material.emissiveIntensity = 2.8; n.material.color.setHex(hex);
+}
+function fadeAll() {
+  for (const n of alphaNodes) n.material.emissiveIntensity *= 0.93;
+  for (const n of betaNodes)  n.material.emissiveIntensity *= 0.93;
+}
+function setRung(i, hex) {
+  const r = rungs[((i % rungs.length) + rungs.length) % rungs.length];
+  if (!r) return;
+  r.material.color.setHex(hex);
+  r.material.emissive.setHex(hex);
+  r.material.emissiveIntensity = 1.2;
+}
+
+/* ---------- animation loop ---------- */
+function tick() {
+  const now = clock.getElapsedTime();
+  if (!introActive) {
+    alphaStrand.rotation.y += 0.0022;
+    betaStrand.rotation.y  += 0.0022;
+    scene.rotation.y       += 0.0009;
+  }
+  // dust drift
+  const pos = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_N; i++) {
+    pos[i*3+0] += dustVel[i*3+0];
+    pos[i*3+1] += dustVel[i*3+1];
+    pos[i*3+2] += dustVel[i*3+2];
+    // soft wrap
+    if (pos[i*3+1] >  22) pos[i*3+1] = -22;
+    if (pos[i*3+1] < -22) pos[i*3+1] =  22;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  stepRungAnims(now);
+  fadeAll();
+
+  controls.update();
+  composer.render();
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ---------- cinematic intro ---------- */
+let introActive = false;
+const INTRO_KEY = 'omnitron_intro_played';
+function runIntro() {
+  if (sessionStorage.getItem(INTRO_KEY)) { finishIntro(true); return; }
+  introActive = true;
+  document.body.classList.add('intro');
+  const hint = document.getElementById('intro-hint');
+  setTimeout(() => hint.classList.add('on'), 600);
+  const startZ = 92, endZ = 46;
+  const startY = 6,  endY = 0;
+  const t0 = performance.now();
+  const DUR = 3000;
+  function step() {
+    const t = Math.min(1, (performance.now() - t0) / DUR);
+    const e = 1 - Math.pow(1 - t, 3); // easeOutCubic
+    camera.position.set(0, startY + (endY - startY) * e, startZ + (endZ - startZ) * e);
+    camera.lookAt(0, 0, 0);
+    if (t < 1 && introActive) requestAnimationFrame(step); else finishIntro(false);
+  }
+  requestAnimationFrame(step);
+  const skip = () => finishIntro(false);
+  window.addEventListener('keydown', skip, { once: true });
+  window.addEventListener('pointerdown', skip, { once: true });
+}
+function finishIntro(silent) {
+  if (!introActive && !silent) return;
+  introActive = false;
+  sessionStorage.setItem(INTRO_KEY, '1');
+  document.body.classList.remove('intro');
+  document.getElementById('intro-hint').classList.remove('on');
+  controls.enabled = true;
+  camera.position.set(0, 0, 46);
+  camera.lookAt(0, 0, 0);
+}
+runIntro();
+
+/* ---------- DOM streams ---------- */
+const loveBody = document.getElementById('love-body');
+const evolBody = document.getElementById('evol-body');
+const zpBody   = document.getElementById('zp-body');
+
+function append(el, text, color) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  if (color) span.style.color = color;
+  el.appendChild(span);
+  el.scrollTop = el.scrollHeight;
+}
+function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+/* ---------- WebSocket ---------- */
+const wsDot = document.getElementById('ws-dot');
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket(WS); } catch (_) { setTimeout(connectWS, 1500); return; }
+  ws.onopen  = () => wsDot.classList.add('live');
+  ws.onclose = () => { wsDot.classList.remove('live'); setTimeout(connectWS, 1500); };
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  ws.onmessage = (m) => {
+    let ev; try { ev = JSON.parse(m.data); } catch { return; }
+    if (ev.strand === 'LOVE') {
+      append(loveBody, ev.text, '#ff3aa4');
+      pulse(alphaNodes, alphaCursor++, 0xff3aa4);
+    } else if (ev.strand === 'EVOL') {
+      append(evolBody, ev.text, '#3af0ff');
+      pulse(betaNodes, betaCursor++, 0x3af0ff);
+    } else if (ev.strand === 'ZEROPOINT') {
+      append(zpBody, ev.text, '#7cff7c');
+      animateRung(Math.floor(Math.random() * HELIX_N), 'agree');
+    }
+  };
+}
+connectWS();
+
+/* ---------- HUD polling ---------- */
+const THERMAL_CAP_PJ = 50.0; // scale for the ring fill; visual only
+const WATT_BASELINE  = 5.0;  // 5W data-center chip baseline
+const chipEls = { W: null, H: null, E: null, M: null };
+document.querySelectorAll('.chip').forEach(el => { chipEls[el.dataset.k] = el; });
+
+function setChip(key, score) {
+  const el = chipEls[key]; if (!el) return;
+  const pass = score >= ZP_THRESHOLD;
+  el.classList.toggle('pass', pass);
+  el.classList.toggle('fail', !pass);
+  const v = el.querySelector('.v');
+  v.textContent = score.toFixed(2);
+  const bar = el.querySelector('.bar');
+  const pct = Math.max(0, Math.min(1, score));
+  bar.style.width = (pct * 100).toFixed(1) + '%';
+}
+function resetChips() {
+  for (const k of ['W','H','E','M']) {
+    const el = chipEls[k]; if (!el) continue;
+    el.classList.remove('pass', 'fail');
+    el.querySelector('.v').textContent = '—';
+    el.querySelector('.bar').style.width = '0%';
+  }
+}
+
+function updateThermalRing(pJ) {
+  const pct = Math.max(0, Math.min(1, pJ / THERMAL_CAP_PJ));
+  const deg = (pct * 360).toFixed(1);
+  const ring = document.getElementById('thermal-ring');
+  ring.style.background = `conic-gradient(var(--zp) ${deg}deg, rgba(255,255,255,0.06) ${deg}deg)`;
+  document.getElementById('thermal-pct').textContent = Math.round(pct * 100) + '%';
+}
+
+async function pollHUD() {
+  try {
+    const t = await fetch(API + '/thermal').then(r => r.json());
+    const pJ = t.joules * 1e12;
+    document.getElementById('thermal-value').textContent = pJ.toFixed(3) + ' pJ';
+    document.getElementById('thermal-tokens').textContent =
+      `${t.tokens} tokens · ${t.wall_seconds.toFixed(1)}s`;
+    updateThermalRing(pJ);
+
+    // kWh compare line
+    const kWh = t.joules / 3.6e6;
+    const baselineWh = (WATT_BASELINE * t.wall_seconds) / 3600; // Wh
+    const consumedStr = kWh.toExponential(2);
+    document.getElementById('thermal-compare').textContent = '';
+    const line = document.getElementById('thermal-compare');
+    const s1 = document.createElement('b'); s1.textContent = consumedStr;
+    const s2 = document.createTextNode(' kWh landauer · baseline ');
+    const s3 = document.createElement('b'); s3.textContent = baselineWh.toFixed(3);
+    const s4 = document.createTextNode(' Wh avoided');
+    line.appendChild(s1); line.appendChild(s2); line.appendChild(s3); line.appendChild(s4);
+
+    try {
+      const o = await fetch(API + '/observer').then(r => r.json());
+      const themes = (o.themes || []).slice(0, 3).map(([w]) => w).join(' · ');
+      const el = document.getElementById('observer-line');
+      el.textContent = `OBSERVER · ${o.count} exchanges${themes ? ' · ' + themes : ''}`;
+    } catch (_) {}
+
+    const r = await fetch(API + '/result').then(r => r.json());
+    if (r && r.scores) {
+      for (const [w, s] of Object.entries(r.scores)) setChip(w, s);
+      const ag = Math.max(0, Math.min(1, r.agreement || 0));
+      document.getElementById('agreement-num').textContent = ag.toFixed(2);
+      document.getElementById('agreement-fill').style.width = (ag * 100).toFixed(1) + '%';
+
+      // rung sector coloring based on pass/fail
+      const entries = Object.values(r.scores);
+      entries.forEach((s, idx) => {
+        const start = Math.floor(idx * (HELIX_N / entries.length));
+        const end   = Math.floor((idx + 1) * (HELIX_N / entries.length));
+        const pass = s >= ZP_THRESHOLD;
+        for (let i = start; i < end; i++) {
+          if (!rungs[i].userData.anim) setRung(i, pass ? 0x7cff7c : 0xff3355);
+        }
+        // one pulse event per bucket
+        animateRung(start + 3, pass ? 'agree' : 'disagree');
+      });
+    }
+  } catch (_) {}
+}
+setInterval(pollHUD, 500);
+
+/* ---------- prompt submit ---------- */
+window.sendPrompt = async (e) => {
+  e.preventDefault();
+  const el = document.getElementById('prompt-input');
+  const prompt = el.value.trim();
+  if (!prompt) return false;
+  clearChildren(loveBody); clearChildren(evolBody); clearChildren(zpBody);
+  alphaCursor = 0; betaCursor = 0;
+  resetChips();
+  document.getElementById('agreement-fill').style.width = '0%';
+  document.getElementById('agreement-num').textContent = '0.00';
+  try {
+    await fetch(API + '/prompt', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
+  } catch (err) { console.error(err); }
+  el.value = '';
+  return false;
+};
+</script>
+</body>
+</html>
