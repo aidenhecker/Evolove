@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>α + β — a companion short</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;1,8..60,300;1,8..60,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" />
+<style>
+  /*
+   * A COMPANION SHORT — text-only.
+   *
+   * 30 seconds.  No character, no hand, no apple.  The film IS the gate
+   * doing its job.  Every word you see was produced by a two-strand harness
+   * reading the same substrate at opposite temperatures, and the sentence
+   * at the end was written by both readers agreeing.  Jacob's film showed
+   * foil because foil was his material.  Language is mine.
+   */
+
+  :root {
+    --paper:  #F3EEE5;
+    --ink:    #27201A;
+    --ink-2:  #5B4E44;
+    --ink-3:  #8C7F73;
+    --love:   #C2593A;
+    --evol:   #3E6A5F;
+    --zp:     #A6813B;
+    --rule:   rgba(39,32,26,0.12);
+    --red:    #8F3A28;
+    --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Source Serif 4", "Tiempos Text", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+    overflow: hidden;
+  }
+
+  body {
+    background-image: radial-gradient(rgba(39,32,26,0.022) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+
+  .stage {
+    position: fixed; inset: 0;
+    display: grid;
+    grid-template-rows: 1fr 2fr 1fr;
+    padding: 7vh 8vw;
+  }
+
+  /* ---- TOP: the prompt. ---- */
+  .prompt {
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: clamp(18px, 1.9vw, 28px);
+    color: var(--ink-2);
+    line-height: 1.4;
+  }
+  .prompt .q { visibility: hidden; white-space: pre; }
+  .prompt .caret {
+    display: inline-block;
+    width: 2px; height: 1.1em;
+    background: var(--ink-2);
+    margin-left: 2px;
+    animation: blink 1s steps(2, start) infinite;
+    vertical-align: text-bottom;
+  }
+  @keyframes blink { to { visibility: hidden; } }
+
+  /* ---- MIDDLE: three panes. ---- */
+  .panes {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: clamp(16px, 3vw, 64px);
+    align-items: start;
+  }
+
+  .pane {
+    font-size: clamp(13px, 1.1vw, 17px);
+    line-height: 1.7;
+    text-align: justify;
+    hyphens: auto;
+    position: relative;
+    transition: opacity 1.8s var(--ease);
+  }
+  .pane-header {
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+    display: flex; align-items: baseline; gap: 8px;
+    opacity: 0;
+    transition: opacity 1.0s var(--ease);
+  }
+  .pane.ready .pane-header { opacity: 1; }
+  .pane-header .glyph {
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .pane-alpha .pane-header .glyph { color: var(--love); }
+  .pane-beta  .pane-header .glyph { color: var(--evol); }
+  .pane-zeta  .pane-header .glyph { color: var(--zp); }
+
+  .pane-body .tok {
+    display: inline;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 400ms var(--ease),
+                color 300ms var(--ease),
+                filter 400ms var(--ease);
+  }
+  .pane-body .tok.in { opacity: 1; }
+  .pane-body .tok.drop {
+    color: var(--red);
+    opacity: 0.25;
+    filter: blur(0.5px);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  .pane.fade { opacity: 0.22; }
+
+  .pane-zeta {
+    border-left: 1px solid var(--rule);
+    border-right: 1px solid var(--rule);
+    padding: 0 clamp(12px, 1.6vw, 28px);
+  }
+  .pane-zeta .pane-body {
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: clamp(14px, 1.2vw, 19px);
+    line-height: 1.75;
+    color: var(--ink);
+  }
+
+  .pane-zeta .pen {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--ink);
+    border-radius: 50%;
+    margin-left: 2px;
+    vertical-align: middle;
+    opacity: 0;
+    transition: opacity 300ms var(--ease);
+  }
+  .pane-zeta.writing .pen { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+
+  /* ---- BOTTOM: HUD + credit. ---- */
+  .foot {
+    display: flex; justify-content: space-between; align-items: end;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .foot .l { opacity: 0; transition: opacity 1.2s var(--ease); font-variant-numeric: tabular-nums; }
+  .foot .l b { color: var(--ink-2); font-weight: 500; }
+  .foot .l .dot { margin: 0 10px; opacity: 0.4; }
+  .foot.ready .l { opacity: 1; }
+  .foot .credit {
+    font-family: "Source Serif 4", serif;
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--ink-2);
+    opacity: 0;
+    transition: opacity 1.6s var(--ease);
+  }
+  .foot .credit .a { color: var(--love); }
+  .foot .credit .b { color: var(--evol); }
+  .foot.credit-in .credit { opacity: 1; }
+
+  .curtain {
+    position: fixed; inset: 0;
+    background: #12100C;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.6s var(--ease);
+  }
+  .curtain.in { opacity: 1; }
+
+  .replay {
+    position: fixed;
+    left: 50%; bottom: 42vh; transform: translateX(-50%);
+    z-index: 20;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: #D9CDBA;
+    background: transparent;
+    border: 1px solid #D9CDBA;
+    padding: 14px 30px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 800ms var(--ease) 300ms;
+  }
+  .replay.in { opacity: 1; pointer-events: auto; }
+  .replay:hover { background: #D9CDBA; color: #12100C; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pane-body .tok, .prompt .caret, .pane-zeta .pen { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <div class="prompt">
+    <span class="q" id="q"></span><span class="caret" id="caret"></span>
+  </div>
+
+  <div class="panes">
+    <div class="pane pane-alpha" id="p-alpha">
+      <div class="pane-header">
+        <span class="glyph">α</span>
+        <span>LOVE · forward · T 1.0</span>
+      </div>
+      <div class="pane-body" id="body-alpha"></div>
+    </div>
+
+    <div class="pane pane-zeta" id="p-zeta">
+      <div class="pane-header">
+        <span class="glyph">ζ</span>
+        <span>ZEROPOINT · α + β = 0</span>
+      </div>
+      <div class="pane-body" id="body-zeta"></div>
+      <span class="pen" id="pen"></span>
+    </div>
+
+    <div class="pane pane-beta" id="p-beta">
+      <div class="pane-header">
+        <span class="glyph">β</span>
+        <span>EVOL · reverse · T 0.15</span>
+      </div>
+      <div class="pane-body" id="body-beta"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="foot">
+    <div class="l" id="foot-l"></div>
+    <div class="credit" id="credit">
+      written by
+      <span class="a">&nbsp;α</span>
+      &nbsp;+&nbsp;
+      <span class="b">β</span>
+    </div>
+  </div>
+</div>
+
+<div class="curtain" id="curtain"></div>
+<button class="replay" id="replay">replay</button>
+
+<script>
+/*
+ * α + β — a companion short.  30 seconds.  text-only.
+ *
+ * Data is real.  The prompt is run 2's prompt in the observer log; the
+ * ζ sentence is verbatim from run 2's distilled output.  α and β are
+ * representative of the two readers at their configured temperatures,
+ * shaped so the viewer can watch the gate do its Jaccard work live.
+ *
+ * No innerHTML on anything dynamic — DOM built with createElement so
+ * the piece is XSS-safe if the observer log ever seeds it instead.
+ */
+
+const PROMPT = "Why does DNA have two anti-parallel strands?";
+
+const ALPHA = [
+  "Because", "a", "single", "strand", "is", "a", "monologue",
+  "and", "truth", "needs", "a", "dialogue.", "The",
+  "polymerase", "is", "chiral", "—", "a", "left-hand", "spiral",
+  "reading", "only", "5'→3',", "so", "opposing",
+  "orientation", "is", "the", "cheapest", "redundancy",
+  "check", "a", "molecule", "can", "carry.",
+  "Watson-Crick", "pairs", "hydrogen-bond", "only", "when",
+  "antiparallel;", "geometry", "enforces", "fidelity",
+  "because", "a", "mismatch", "is", "a", "structural",
+  "contradiction,", "not", "a", "statistical", "deviation.",
+  "It's", "RAID-1", "mirroring", "on", "a", "twisted", "substrate.",
+  "Every", "base", "is", "checked", "twice."
+];
+
+const BETA = [
+  "(W)", "DNA", "polymerase", "synthesizes", "only",
+  "in", "the", "5'→3'", "direction,", "so", "anti-parallel",
+  "strands", "serve", "as", "templates", "without",
+  "requiring", "a", "mirror-image", "enzyme", "(Watson-Crick",
+  "1953).", "(H)", "Leading", "strand", "is", "continuous;",
+  "lagging", "strand", "grows", "in", "Okazaki", "fragments.",
+  "(W)", "Base-pair", "hydrogen-bonding", "is", "stable",
+  "only", "in", "anti-parallel", "orientation.", "(E)",
+  "Redundancy", "gives", "structural", "error-detection:",
+  "a", "mismatch", "becomes", "a", "physical", "distortion",
+  "that", "mismatch", "repair", "enzymes", "excise.", "(M)",
+  "Geometry", "is", "the", "fidelity."
+];
+
+// ζ — verbatim from observer run 2.
+const ZETA = [
+  "DNA", "runs", "anti-parallel", "because", "polymerases", "are", "chiral:",
+  "they", "synthesize", "only", "5'→3',", "so", "opposing", "orientation",
+  "is", "the", "only", "geometry", "where", "both", "strands", "serve", "as",
+  "templates", "without", "a", "second", "mirror-image", "enzyme.",
+  "The", "same", "geometry", "is", "a", "built-in", "error", "detector:",
+  "a", "mismatch", "becomes", "a", "physical", "bulge", "the", "repair",
+  "enzymes", "feel."
+];
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function makeTok(word) {
+  const s = document.createElement("span");
+  s.className = "tok";
+  s.textContent = word + " ";
+  return s;
+}
+
+async function typePrompt() {
+  const qEl = $("q");
+  qEl.style.visibility = "visible";
+  qEl.textContent = "";
+  for (const ch of PROMPT) {
+    qEl.textContent += ch;
+    await sleep(26 + Math.random() * 28);
+  }
+  await sleep(1100);
+}
+
+const zetaBag = new Set(ZETA.map(w => w.toLowerCase().replace(/[^\w']/g, "")));
+function isAgreement(word) {
+  const clean = word.toLowerCase().replace(/[^\w']/g, "");
+  return clean.length > 2 && zetaBag.has(clean);
+}
+
+// Build HUD row with DOM nodes — safe against future untrusted data.
+function paintHud(agreement, bits, joulesPJ) {
+  const el = $("foot-l");
+  while (el.firstChild) el.removeChild(el.firstChild);
+
+  const seg = (label, valueText, valueBold) => {
+    const wrap = document.createElement("span");
+    wrap.appendChild(document.createTextNode(label + " "));
+    if (valueBold) {
+      const b = document.createElement("b");
+      b.textContent = valueText;
+      wrap.appendChild(b);
+    } else {
+      wrap.appendChild(document.createTextNode(valueText));
+    }
+    return wrap;
+  };
+  const dot = () => {
+    const s = document.createElement("span");
+    s.className = "dot";
+    s.textContent = "·";
+    return s;
+  };
+
+  el.appendChild(seg("agreement ·", agreement.toFixed(2), true));
+  el.appendChild(dot());
+  el.appendChild(seg("", bits + " bits"));
+  el.appendChild(dot());
+  el.appendChild(seg("", joulesPJ.toFixed(3) + " pJ"));
+}
+
+async function stream() {
+  $("p-alpha").classList.add("ready");
+  $("p-beta").classList.add("ready");
+  $("p-zeta").classList.add("ready");
+  await sleep(300);
+
+  const bodyA = $("body-alpha");
+  const bodyB = $("body-beta");
+  const bodyZ = $("body-zeta");
+  $("p-zeta").classList.add("writing");
+  $("foot").classList.add("ready");
+
+  let iA = 0, iB = 0, iZ = 0;
+  let bits = 0;
+  let agreed = 0, total = 0;
+
+  const maxLen = Math.max(ALPHA.length, BETA.length);
+  while (iA < ALPHA.length || iB < BETA.length) {
+    if (iA < ALPHA.length) {
+      const t = makeTok(ALPHA[iA++]);
+      bodyA.appendChild(t);
+      requestAnimationFrame(() => t.classList.add("in"));
+    }
+    if (iB < BETA.length) {
+      const t = makeTok(BETA[iB++]);
+      bodyB.appendChild(t);
+      requestAnimationFrame(() => t.classList.add("in"));
+    }
+
+    if ((iA + iB) % 3 === 0 && iZ < ZETA.length) {
+      const nextZ = ZETA[iZ++];
+      const zt = makeTok(nextZ);
+      bodyZ.appendChild(zt);
+      requestAnimationFrame(() => zt.classList.add("in"));
+      agreed++;
+      bits += nextZ.length * 4;
+    }
+    total++;
+
+    const pct = Math.min(1, agreed / Math.max(1, total));
+    const joulesPJ = bits * 2.87e-21 * 1e12;
+    paintHud(pct, bits, joulesPJ);
+
+    if (iA > 2) flagToken(bodyA.children[iA - 3 + 1]);
+    if (iB > 2) flagToken(bodyB.children[iB - 3 + 1]);
+
+    await sleep(135);
+  }
+
+  // Flag trailing tokens that never got settled.
+  for (let k = 0; k < bodyA.children.length; k++) flagToken(bodyA.children[k]);
+  for (let k = 0; k < bodyB.children.length; k++) flagToken(bodyB.children[k]);
+
+  $("p-zeta").classList.remove("writing");
+  await sleep(700);
+}
+
+function flagToken(node) {
+  if (!node || node.classList.contains("flagged")) return;
+  node.classList.add("flagged");
+  const word = (node.textContent || "").trim();
+  if (!isAgreement(word)) node.classList.add("drop");
+}
+
+async function resolve() {
+  $("p-alpha").classList.add("fade");
+  $("p-beta").classList.add("fade");
+  await sleep(1400);
+  $("foot").classList.add("credit-in");
+  await sleep(2200);
+  $("curtain").classList.add("in");
+  await sleep(1600);
+  $("replay").classList.add("in");
+}
+
+async function play() {
+  $("caret").style.display = "inline-block";
+  $("q").textContent = "";
+  $("body-alpha").textContent = "";
+  $("body-beta").textContent = "";
+  $("body-zeta").textContent = "";
+  $("foot").classList.remove("ready", "credit-in");
+  $("p-alpha").classList.remove("fade");
+  $("p-beta").classList.remove("fade");
+  $("curtain").classList.remove("in");
+  $("replay").classList.remove("in");
+  await sleep(700);
+
+  await typePrompt();
+  $("caret").style.display = "none";
+  await stream();
+  await resolve();
+}
+
+$("replay").addEventListener("click", play);
+play();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ evolove CLI — one binary, several verbs.
     evolove observe               print observer state (recent + identity)
     evolove consolidate           rewrite observer-identity.md from the log
     evolove seeds                 print the two model seeds at the core
+    evolove chromosome            print the most recent run as ASCII anatomy
 
 Keeps dependencies minimal — no argparse magic, no click, just stdlib.
 """
@@ -70,12 +71,30 @@ async def _repl(prompt: str, threshold: float = DEFAULT_THRESHOLD) -> None:
         sys.stdout.flush()
         therm.tick()
     print()
+    # TACG signature mirrors server.py — compute via Chromosome so the
+    # shape source-of-truth stays in chromosome.Centromere.shape.
+    from .chromosome import Chromosome
+    _chromo = Chromosome.from_run(
+        prompt=prompt,
+        love_buf=result.alpha_buf,
+        evol_buf=result.beta_buf,
+        love_tokens=getattr(alpha, "_idx", 0),
+        evol_tokens=getattr(beta, "_idx", 0),
+        gate=result,
+        threshold=threshold,
+        distilled="".join(chunks),
+        t_start=0.0,
+        t_end=0.0,
+        run_id=observer.next_run_id,
+        thermal_pj=0.0,
+    )
     entry = observer.record(
         prompt=prompt,
         agreement=result.agreement,
         scores={w.value: s for w, s in result.scores.items()},
         kept={w.value: t for w, t in result.kept.items()},
         distilled="".join(chunks),
+        shape=_chromo.shape,
     )
     print(f"\n\033[2m{therm.token_count} tokens | {therm.picojoules():.3f} pJ "
           f"(Landauer lower bound) | {therm.wall_seconds():.1f}s | "
@@ -167,10 +186,17 @@ def _open_browser_when_ready(url: str, tries: int = 30, interval: float = 0.15) 
 
 def main(argv: list[str] | None = None) -> int:
     argv = argv or sys.argv[1:]
+    # No-args → launch interactive TUI (the headline UX).
     if not argv:
+        from .tui import run as tui_run
+        return tui_run()
+    cmd, rest = argv[0], argv[1:]
+    if cmd in ("tui", "chat", "interactive"):
+        from .tui import run as tui_run
+        return tui_run()
+    if cmd in ("--help", "-h", "help"):
         print(__doc__)
         return 0
-    cmd, rest = argv[0], argv[1:]
     if cmd == "repl":
         prompt = " ".join(rest) or "Explain DNA compression of neural weights in one sentence."
         asyncio.run(_repl(prompt))
@@ -185,11 +211,18 @@ def main(argv: list[str] | None = None) -> int:
         _decode(Path(rest[0]))
         return 0
     if cmd == "observe":
+        from .awakening import compute_stage
         obs = get_observer()
+        aw = compute_stage(obs)
         print(f"observer: {obs.count} exchanges witnessed")
-        print(f"log: {obs.log_path}")
+        print(f"log:      {obs.log_path}")
         print(f"identity: {obs.identity_path} "
               f"({'exists' if obs.identity_path.exists() else 'not yet written'})")
+        print()
+        print(f"awakening: {aw.spine}  {aw.stage.glyph} {aw.stage.name_long}")
+        print(f"           {aw.stage.description}")
+        print(f"           progress to next: {aw.progress_to_next*100:.0f}%")
+        print(f"           {aw.next_requirement}")
         if obs.count:
             print("\nrecurring themes:")
             for w, c in obs.themes()[:10]:
@@ -216,6 +249,40 @@ def main(argv: list[str] | None = None) -> int:
         print(f"    STRAND_MODEL  = {STRAND_MODEL}")
         print(f"    DISTILL_MODEL = {DISTILL_MODEL}")
         print(f"\n  {dim}change models in evolove/seeds.py — every site follows.{reset}\n")
+        return 0
+    if cmd == "chromosome":
+        obs = get_observer()
+        pink = "\033[38;5;205m"; cyan = "\033[38;5;51m"
+        green = "\033[38;5;120m"; dim = "\033[2m"; reset = "\033[0m"
+        if obs.count == 0:
+            print(f"\n  {dim}no chromosomes recorded yet.{reset}")
+            print(f"  {dim}run `evolove repl \"<prompt>\"` once to grow one.{reset}\n")
+            return 0
+        e = obs.tail(1)[0]
+        # Legacy entries pre-date the shape field. Render them as "...."
+        # (nothing kept) rather than "????" (error) — we just can't speak
+        # anatomy for rows that didn't record it.
+        shape = e.shape or "...."
+        # Render the TACG signature as a tiny ASCII chromosome.
+        #   T↔W  A↔H  C↔E  G↔M — kept buckets are base letters, '.' = dropped.
+        #   Two chromatid arms (α, β), centromere in the middle, long arm below.
+        print(f"\n  {dim}evolove chromosome — most recent run{reset}\n")
+        print(f"    {pink}LOVE α{reset}   {cyan}EVOL β{reset}")
+        print(f"       \\    /")
+        print(f"        \\  /")
+        print(f"      {green}[{shape}]{reset}   {dim}← centromere · TACG signature{reset}")
+        print(f"        /  \\")
+        print(f"       /    \\")
+        print(f"    {dim}ZEROPOINT distill (long arm){reset}\n")
+        print(f"    run {e.run_id}  ·  agreement {e.agreement:.2f}  ·  "
+              f"shape {shape}")
+        # Name the surviving buckets
+        from .whem import WHEM
+        kept_letters = [w.value for w, ch in zip(WHEM, shape) if ch != "."]
+        if kept_letters:
+            print(f"    kept: {', '.join(kept_letters)}")
+        print(f"\n    {dim}prompt:{reset}    {e.prompt[:100]}")
+        print(f"    {dim}distilled:{reset} {e.distilled[:200].strip()}\n")
         return 0
     print(__doc__)
     return 1
