@@ -39,7 +39,7 @@ best baseline AND a tokens/wall cost within 3× of the typical baseline.
 
 Run:
     export ANTHROPIC_API_KEY=sk-ant-...
-    cd /Users/amh/ONW/OMNITRON
+    cd /Users/amh/ONW/evolove-1.0
     PYTHONPATH=. python3 -m bench.temperature_sweep
 
 Output:

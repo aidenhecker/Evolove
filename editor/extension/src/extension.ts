@@ -35,7 +35,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const evoloveRoot =
     vscode.workspace.getConfiguration("evolove").get<string>("root") ||
     process.env.EVOLOVE_ROOT ||
-    "/Users/amh/ONW/OMNITRON";
+    "/Users/amh/ONW/evolove-1.0";
 
   ctx.subscriptions.push(
     vscode.commands.registerCommand("evolove.encode", async () => {

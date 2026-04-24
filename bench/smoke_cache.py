@@ -10,7 +10,7 @@ read count ~= creation from call 1. If that pattern shows up we're good.
 
 Run:
     export ANTHROPIC_API_KEY=sk-ant-...
-    cd /Users/amh/ONW/OMNITRON
+    cd /Users/amh/ONW/evolove-1.0
     PYTHONPATH=. python3 -m bench.smoke_cache
 
 Cost: ~3 * 2 * (system_cached=0.3*base + user_uncached=1.0*base) output =

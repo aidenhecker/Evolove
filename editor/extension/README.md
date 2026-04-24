@@ -37,7 +37,7 @@ Then reload VS Code. The status bar item should appear on the right.
 ## Configuration
 
 - `evolove.root` (string) — path to the EVOLOVE repo checkout.
-  Falls back to `$OMNITRON_ROOT`, then `/Users/amh/ONW/OMNITRON`.
+  Falls back to `$OMNITRON_ROOT`, then `/Users/amh/ONW/evolove-1.0`.
 
 ## License
 

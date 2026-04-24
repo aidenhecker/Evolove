@@ -138,7 +138,7 @@ hackathon submission scaffolded, V1/V2/V3 strategy locked.
 [03] HEW  ─  Aiden picks Tier-S combo (living genome + palindrome REPL + VSCode PACT), approves plan
 [04] WMW  ─  Amanifest surfaces as the 8th organ (Landauer thermal actualization)
 [05] HWW  ─  plan mode exited, auto mode engaged, execution begins
-[06] HHW  ─  monorepo at /Users/amh/ONW/OMNITRON created, 8 organ folders copied in
+[06] HHW  ─  monorepo at /Users/amh/ONW/evolove-1.0 created, 8 organ folders copied in
 [07] HHW  ─  core harness written: strands/zeropoint/callosum/thermal/observer
 [08] HHW  ─  FastAPI + WebSocket server listens on :7777
 [09] HHW  ─  CLI verbs wired: repl / serve / encode / decode / observe / consolidate

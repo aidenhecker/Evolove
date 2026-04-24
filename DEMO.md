@@ -14,7 +14,7 @@ middle is just driving the machine.
 ## Setup (30s — do this BEFORE judges walk up)
 
 ```bash
-cd /Users/amh/ONW/OMNITRON
+cd /Users/amh/ONW/evolove-1.0
 export ANTHROPIC_API_KEY=sk-ant-...          # real substrate
 PYTHONPATH=. python3 -m evolove.cli serve & # terminal 1
 open visual/index.html                       # browser full-screen
