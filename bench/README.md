@@ -1,8 +1,12 @@
-# OMNITRON hallucination benchmark
+# Experimental keyword-match eval
 
-A self-contained benchmark measuring whether gating on agreement between
-the two OMNITRON strands (LOVE at temperature 1.0 + EVOL at 0.15)
-actually reduces hallucinations vs. sampling LOVE alone.
+This is a small, hand-picked prompt set. It is **not** a published
+hallucination benchmark. Offline mode must not invent percentages
+(see `tests/test_bench_honesty.py`). Live numbers are yours to interpret,
+not a scientific result.
+
+A self-contained eval comparing two EVOLOVE strands (LOVE at temperature
+1.0 + EVOL at 0.15) against LOVE-only, scored with keyword lists.
 
 ## What it measures
 
@@ -41,7 +45,7 @@ Each output is scored against a per-question keyword dictionary:
 
 ## How to run
 
-From the OMNITRON repo root:
+From the repo root:
 
 ```bash
 # OFFLINE: structural smoke run. No network calls; fills report.md with

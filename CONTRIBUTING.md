@@ -6,15 +6,16 @@ We accept contributions to V1 (this repo) under the terms below.
 
 Every commit must be signed off with `git commit -s`. That adds a
 `Signed-off-by:` line certifying you have the right to submit the
-contribution under the project's MIT license. This is the Developer
-Certificate of Origin — https://developercertificate.org/ — the same
-mechanism the Linux kernel uses. No CLA, no paperwork, just a sign-off.
+contribution under the project's Apache-2.0 software license. This is
+the Developer Certificate of Origin — https://developercertificate.org/
+— the same mechanism the Linux kernel uses. No CLA, no paperwork, just
+a sign-off. Creative files listed in `LICENSE-CREATIVE.md` stay reserved.
 
 ## What V1 accepts
 
 - Bug fixes in `evolove/*.py`, `tests/*`, `bin/*`, `editor/*`, `voice/*`
 - Performance improvements to existing modules
-- New `CodonEncoder` implementations (contributed under MIT)
+- New `CodonEncoder` implementations (contributed under Apache-2.0)
 - Documentation improvements (README, DEMO, EVOLUTION, SPLIT, MISSION)
 - Additional language / locale support in the classifier
 - New WHEM quadrant labels in other languages
@@ -36,7 +37,7 @@ it's an architecture decision, documented in `docs/SPLIT.md`.
 ## PR checklist
 
 - [ ] `git commit -s` sign-off on every commit
-- [ ] `PYTHONPATH=. python3 -m pytest` all green
+- [ ] `pytest` all green (`pip install -e ".[dev]"` first)
 - [ ] Changes to `evolove/zeropoint.py::DEFAULT_THRESHOLD` are
       mirrored in `evolove/visual/index.html::ZP_THRESHOLD`
 - [ ] Public API changes update `CLAUDE.md` Port 7777 Contract section

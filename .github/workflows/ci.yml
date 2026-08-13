@@ -27,7 +27,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Compile
-        run: python -m py_compile omnitron/*.py bench/*.py
+        run: python -m py_compile evolove/*.py bench/*.py
 
       - name: Test
         run: pytest tests/ -v
@@ -35,4 +35,4 @@ jobs:
       - name: Offline REPL smoke
         env:
           PYTHONPATH: .
-        run: python -m omnitron.cli repl "ci smoke test" || true
+        run: python -m evolove.cli repl "ci smoke test"

@@ -3,7 +3,7 @@
 # EVOLOVE installer — one command, zero repo clone, browser opens on itself.
 #
 # Usage:
-#     curl -fsSL https://raw.githubusercontent.com/<org>/OMNITRON/main/bin/install.sh | sh
+#     curl -fsSL https://raw.githubusercontent.com/USERNAME/evolove/main/bin/install.sh | sh
 #
 # Environment overrides:
 #     PYTHON=python3.11        # pick an interpreter
@@ -20,7 +20,7 @@
 # `pipx ensurepath` writes.
 set -eu
 
-EVOLOVE_REPO="${EVOLOVE_REPO:-<org>/OMNITRON}"   # swap when repo is public
+EVOLOVE_REPO="${EVOLOVE_REPO:-USERNAME/evolove}"   # set after the GitHub repo exists
 EVOLOVE_REF="${EVOLOVE_REF:-main}"
 PYTHON="${PYTHON:-python3}"
 

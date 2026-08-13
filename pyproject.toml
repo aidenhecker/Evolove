@@ -1,12 +1,12 @@
 [project]
 name = "evolove"
 version = "0.1.0"
-description = "EVOLOVE — two-strand harness for LLMs. LOVE reads forward, EVOL reads backward, α + β = 0."
+description = "Python LLM eval harness: two sampling settings, agreement score, keep overlapping claims."
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
-authors = [{name = "EVOLOVE"}]
-keywords = ["llm", "claude", "harness", "anthropic", "dna", "observer"]
+authors = [{name = "Aiden Hecker"}]
+keywords = ["llm", "evaluation", "harness", "anthropic", "fastapi"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -51,9 +51,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage  = "https://github.com/evolove/evolove"
-Source    = "https://github.com/evolove/evolove"
-Issues    = "https://github.com/evolove/evolove/issues"
+# Set these to the public GitHub URL after `gh repo create`.
+Homepage  = "https://github.com"
+Source    = "https://github.com"
 
 [build-system]
 requires = ["setuptools>=68"]

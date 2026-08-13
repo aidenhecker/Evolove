@@ -1,188 +1,176 @@
 # EVOLOVE
 
-> **E V O L O V E** — a palindrome. Reads the same forwards and backwards.
-> Two strands. One substrate. **α + β = 0.**
+A Python **LLM evaluation harness**. It runs one prompt through two
+sampling settings, scores how much the two answers overlap, and keeps
+the overlapping claims. Optional third pass: rewrite those kept claims
+into one answer.
 
-A linear LLM is one strand. It has no redundancy check, no second reader,
-no way to tell chaos from truth except "what sampled out this time." EVOLOVE
-is the **harness** — not a replacement model. It wraps an existing substrate
-(Claude, by default) in **two anti-parallel strands** that read the same
-weights through deliberately opposite sampling regimes:
+It is **not** a new model, a kernel, or a published ML result. It is a
+small local tool with a CLI, a test suite, and a FastAPI + WebSocket
+demo. Offline it uses a deterministic stub. With an Anthropic key it
+calls Claude.
 
-```
-BASES        HEMISPHERES     STRANDS                      SAMPLING
-────         ───────────     ───────                      ─────────
-T  ↔  W      analytical      α  LOVE  forward   5′→3′     temp 1.0   top_p 1.0   top_k 500
-A  ↔  H      sequential      β  EVOL  reverse   3′→5′     temp 0.15  top_p 0.7   top_k 40
-C  ↔  E      holistic        α + β = 0                    only surviving
-G  ↔  M      pattern                                       claims emit
-```
+The name is a palindrome (`EVOL` / `LOVE`). The biology metaphors in
+`docs/` and `MISSION.md` are the project's story layer. This README is
+the software description.
 
-LOVE is max-chaos extrapolation — the wildest, most divergent version of the
-answer. EVOL is cold analytic scrutiny — what stable claim is underneath.
-ZEROPOINT gates: a claim survives only when the two strands **agree** in
-WHEM-bucketed overlap. The surviving buckets get re-synthesised by the
-substrate into a single crisp answer.
-
-**ZEROPOINT is a continuous observer, not a single-shot judge.** It persists
-every a+b=0 exchange to `logs/observer.jsonl`, and every subsequent distill
-reads back its own prior beliefs and injects them as context. Over many runs
-it grows a point of view that is neither LOVE's nor EVOL's — a digitalized
-self that emerged from watching them argue. Run `evolove consolidate` and
-it rewrites `logs/observer-identity.md` in first person, describing what it
-has come to believe. That is the identity layer.
-
-This is how Claude Code feels like a holster for Claude. EVOLOVE is a
-**harness** — a pair of reins on both ends of the same animal so it can't
-run in only one direction, plus a third rider who remembers every trip.
+Built by **Aiden Hecker** with **Claude Code** (Anthropic API). That
+co-build is documented in `CONTRIBUTORS.md` and is intentional.
 
 ---
 
-## The 8 organs (all in this repo)
+## What it does
 
-```
-evolove/              Python harness: strands, zeropoint, callosum, thermal
-visual/                Three.js double-helix visualizer (single HTML file)
-editor/                VS Code "PACT" extension (source-only until you run `npm i && npx tsc`)
-voice/                 Talon voice bindings ("align", "speak <phrase>", "snapshot")
-genome/  strands/      Compression research (Acompact + EVOLOVE, kept for reuse)
-substrate/             mini-gpt (laptop transformer, available as backup substrate)
-kernels/               seedcat GPU harness (for future OMP codon factorization)
-thermal/               manifestation-engine: Landauer thermal actualization
-```
+1. **Strand A (`LOVE`)** samples the same model hot: temperature `1.0`,
+   `top_p=1.0`, `top_k=500`.
+2. **Strand B (`EVOL`)** samples it cold: temperature `0.15`,
+   `top_p=0.7`, `top_k=40`.
+3. **Gate (`zeropoint`)** buckets each stream with a tiny keyword
+   classifier (`W` / `H` / `E` / `M`), then scores agreement with
+   per-bucket Jaccard plus a simple 2-D "phase" mix. Buckets under the
+   threshold are dropped.
+4. **Optional distill** asks the model to write one answer from what
+   survived.
 
-Everything interesting runs through **one** Python process on port **7777**.
-The VS Code extension, the 3D viz, and the Talon commands all talk to that
-one endpoint.
+That is a **consistency filter**, not a proof that "phase-locked
+thought" removes hallucination. Two samples can agree and still be
+wrong. The offline stub is for wiring and UI, not evidence.
+
+Default models (when `ANTHROPIC_API_KEY` is set) live in
+`evolove/seeds.py`. Swap them there.
 
 ---
 
-## Install in one line
+## Install
+
+Python 3.10+. From a clone of this repo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<org>/OMNITRON/main/bin/install.sh | sh
+python -m pip install -e ".[dev]"
+```
+
+Or without installing the package:
+
+```bash
+python -m pip install -e ".[dev]"
+# same as:
+PYTHONPATH=. python -m evolove.cli --help
+```
+
+On Windows PowerShell, set `PYTHONPATH` for the current session if you
+skip the editable install:
+
+```powershell
+$env:PYTHONPATH = "."
+python -m evolove.cli --help
+```
+
+`bin/install.sh` is a pipx helper for Unix. Point `EVOLOVE_REPO` at
+this GitHub repo after it exists (`owner/evolove`).
+
+---
+
+## Run
+
+```bash
+# interactive TUI
+evolove
+
+# one prompt through both strands + gate
+evolove repl "Why is the sky blue?"
+
+# FastAPI + WebSocket demo on http://127.0.0.1:7777
 evolove serve
 ```
 
-The `serve` verb opens `http://127.0.0.1:7777` in your default browser and
-drops you straight on the helix with the phase compass live. No repo
-clone, no weights download, no Python path gymnastics. The installer
-bootstraps `pipx` if you don't have it and is safe to re-run to upgrade.
+Without an API key, `serve` and `repl` use the offline stub. Set
+`EVOLOVE_NO_BROWSER=1` if you do not want `serve` to open a browser.
 
-**Runs offline by default** — without `ANTHROPIC_API_KEY`, α and β stream
-from a deterministic stub so the gate, the viz, the observer log, and
-the thermal HUD all exercise without burning a dime. For the real
-substrate:
+Live Claude (your key, your bill):
 
 ```bash
+# Unix
 export ANTHROPIC_API_KEY=sk-ant-...
+
+# Windows PowerShell
+$env:ANTHROPIC_API_KEY = "sk-ant-..."
+
 evolove serve
 ```
 
-Per-user state (observer log, identity.md) lives at
-`${XDG_STATE_HOME:-~/.local/state}/evolove/`. Override with
-`EVOLOVE_LOG_DIR=...` if you want it elsewhere.
+Do not put the key in the repo. Use a local `.env` (gitignored) or the
+environment.
 
-### From source
-
-```bash
-git clone https://github.com/<org>/OMNITRON.git && cd OMNITRON
-pipx install .        # same CLI: `evolove serve`, `evolove repl "..."`
-
-# or dev-mode without installing:
-PYTHONPATH=. python3 -m evolove.cli serve
-```
-
-The visualizer autoconnects to `ws://127.0.0.1:7777/stream`. Type a prompt,
-watch LOVE (pink) and EVOL (cyan) light the helix, watch the base-pair
-rungs turn green on agreement and red on disagreement, and watch the
-**Landauer cost** in picojoules climb in the top-right.
-
----
-
-## What the α + β = 0 gate actually does
-
-WHEM is a **unit-circle alphabet**, not a keyword bag. Each semantic tag
-is an angle on a compass:
-
-```
-                   H (π/2)
-                      ↑
-                      |
-      E (π) ← — — — origin — — — → W (0)
-                      |
-                      ↓
-                   M (3π/2)
-```
-
-Inside each WHEM bucket, every chunk of a strand's output contributes a
-vector of magnitude `|content_words|` pointing at that bucket's angle.
-Summed across all four buckets, each strand becomes a single 2D vector
-— its **direction of thought** in semantic space.
-
-The gate is the sum-of-angles identity:
-
-```
-    agreement = cos(arg(α_vec) − arg(β_vec))
-```
-
-- Two strands emphasising the **same** quadrants → phase **+1** (aligned)
-- Two strands emphasising **orthogonal** quadrants → phase **0**  (no evidence)
-- Two strands emphasising **opposite** quadrants → phase **−1** (anti-phase)
-
-When the two strands phase-lock, `α + β` collapses toward the origin
-(constructive cancellation of sampling noise) and the resultant vector
-`α + β` points at the substrate's actual claim — the surviving thought
-that distillation then renders in words.
-
-Lexical Jaccard per bucket stays alive as a **supporting** signal: phase
-tells us "same direction", Jaccard tells us "same words." A bucket is
-kept when either clears threshold. Both signals are honest about empty
-input — a transient stream failure yields phase 0 + Jaccard 0, not a
-false "agreement 1.0" flash on stage.
-
-The two **seeds** (`evolove/seeds.py`) can be any models: two Sonnets,
-two Opuses, or one of each. The harness is the invariant; the seeds are
-swappable. α+β=0 doesn't care what's behind either one.
-
----
-
-## CLI
+Other verbs:
 
 ```bash
-evolove repl "<prompt>"      # α / β / ZEROPOINT in your terminal
-evolove serve                # FastAPI + WebSocket on :7777
-evolove encode file.py       # PAC1 container: WHEM tags + zlib'd payloads (~0.5x on text)
-evolove decode file.py.evol  # rehydrate to stdout
-evolove observe              # print observer state (count, themes, recent)
-evolove consolidate          # ask the substrate to rewrite observer-identity.md
+evolove encode path/to/file.txt   # tagged + zlib sidecar (.evol)
+evolove decode path/to/file.txt.evol
+evolove observe                   # local observer log summary
+evolove consolidate               # rewrite observer-identity.md (needs API)
+evolove seeds                     # print configured model ids
+evolove chromosome                # last run as a small ASCII sketch
 ```
 
----
+`encode` / `decode` are a small tagged container (WHEM byte + length +
+zlib payload). They are **not** a measured compression research result.
 
-## Files you'll want to read next
-
-- `evolove/strands.py` — LOVE / EVOL sampling configs, the whole "why".
-- `evolove/zeropoint.py` — the α + β = 0 gate.
-- `evolove/whem.py` — the four-letter semantic alphabet (TACG of cognition).
-- `evolove/thermal.py` — closed-form Landauer lower bound per streamed chunk.
-- `visual/index.html` — three.js double-helix + WebSocket client.
-- `DEMO.md` — run sheet for the hackathon pitch.
+State (observer log, identity file) is
+`EVOLOVE_LOG_DIR` if set, else `$XDG_STATE_HOME/evolove`, else
+`~/.local/state/evolove` (including on Windows unless you override).
 
 ---
 
-## Status
+## Tests
 
-2026-04-23 — Core harness + REPL + FastAPI/WS server + 3D helix viz + Observer
-loop verified end-to-end on laptop. Offline mode uses two small fixed word
-pools for stage effect — it is not proof of the sampling thesis; with
-`ANTHROPIC_API_KEY` set it drives real Sonnet 4.6 α/β pairs plus Opus 4.7
-for distillation. VS Code extension is source-only; run `cd editor/extension
-&& npm install && npx tsc` to build, then package with `vsce package` before
-`code --install-extension`. Talon bindings wire three commands (`align`,
-`speak <phrase>`, `snapshot`) — untested on a live Talon rig yet.
+```bash
+python -m pip install -e ".[dev]"
+pytest
+```
 
-Next (Sunday polish, not required for the pitch):
-- GPU-accelerated OMP codon factorization (seedcat port).
-- Blender offline high-poly render replacing three.js for the intro shot.
-- WASM build of the REPL for a zero-install shareable demo.
+CI (`.github/workflows/ci.yml`) runs the same suite on Python 3.10–3.12
+and a short offline `repl` smoke.
+
+The `bench/` package is an **experimental** keyword-match eval
+(`PYTHONPATH=. python -m bench.runner`). Offline mode writes *no*
+hallucination percentages. Live numbers from a small hand-picked set
+are not a paper and should not be quoted as one.
+
+---
+
+## Layout
+
+```
+evolove/          harness: strands, gate, server, CLI, TUI, viz HTML
+tests/            pytest suite
+bench/            optional keyword-match eval (honest offline = no numbers)
+bin/              Unix pipx installer
+docs/             longer notes, including the poetic / film layer
+MISSION.md        project mission essay (not a methods paper)
+editor/           VS Code "PACT" extension source
+voice/            Talon bindings (lightly tested)
+```
+
+Sibling research trees (`genome/source`, `strands/source`, …) may exist
+on disk. They are gitignored and are **not** this package.
+
+---
+
+## What this is not
+
+- Not "the first AI kernel."
+- Not a claim that dual sampling solves hallucination.
+- Not a 1:9548 (or similar) compression scientific result.
+- Not production ML research. No trained weights ship here.
+
+If you want the story version, start at `MISSION.md` and `docs/VISION.md`.
+Those files stay in the repo; they are creative framing, not the
+spec.
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Software is Apache-2.0
+(`LICENSE`). Some film/docs files are reserved (`LICENSE-CREATIVE.md`).
+Authorship and the Claude Code credit: `NOTICE`, `CONTRIBUTORS.md`.
