@@ -169,6 +169,19 @@ spec.
 
 ---
 
+## Related: Vacuum Zero-Sum Principle
+
+The same **α + β = 0** motif shows up in a separate note by the author,
+the Vacuum Zero-Sum Principle (VZSP): a proposed algebraic constraint
+on speculative vacuum couplings. That write-up is **not** this software
+and is **not** a solved theory of quantum mechanics. It is the idea
+Evolove borrowed the gate notation from.
+
+- X: [The Vacuum Zero-Sum Principle (VZSP)](https://x.com/AidenHecker/status/2028810254830493811)
+- Note: [zenodo.org/records/18848546](https://zenodo.org/records/18848546)
+
+---
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Software is Apache-2.0
