@@ -52,8 +52,8 @@ dev = [
 
 [project.urls]
 # Set these to the public GitHub URL after `gh repo create`.
-Homepage  = "https://github.com"
-Source    = "https://github.com"
+Homepage  = "https://github.com/aidenhecker/Evolove"
+Source    = "https://github.com/aidenhecker/Evolove"
 
 [build-system]
 requires = ["setuptools>=68"]
